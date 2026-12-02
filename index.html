@@ -121,6 +121,7 @@
   .btnrow button:hover, button.mini:hover{background:var(--blue-pale);}
   .field.narrow{min-width:110px; max-width:170px;}
   .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  @media (max-width:900px){ .scroll:has(table.year)::before{content:"← 表は指で横に動かせます →"; display:block; font-size:12px; color:#666; margin:0 0 4px;} }
   table.year{border-collapse:collapse; font-size:.78rem; white-space:nowrap; min-width:100%;}
   table.year th,table.year td{border:1px solid var(--border); padding:4px 7px; text-align:right; font-variant-numeric:tabular-nums;}
   table.year th{background:var(--blue-pale); font-weight:normal; text-align:center; position:sticky; top:0;}
@@ -192,12 +193,15 @@
           <input type="text" id="kosei65" inputmode="numeric" placeholder="例：1,100,000（空欄なら下の計算はしません）" onblur="fmtNum(this); refreshAll()">
         </div>
         <div class="field">
-          <label>在職老齢年金の計算に使う月額（総報酬月額相当額・円）</label>
+          <label>標準報酬月額＋直近1年の賞与÷12（円）※在職老齢年金の計算に使う月額</label>
           <input type="text" id="sohoshu" inputmode="numeric" placeholder="空欄＝給与収入（年額）÷12" onblur="fmtNum(this); refreshAll()">
         </div>
       </div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0 4px;">
+        <label class="toggle"><input type="checkbox" id="koseiIn" checked onchange="refreshAll()"> 厚生年金に加入して働く（在職老齢年金の対象になる）</label>
+      </div>
       <div class="derived hide" id="zaiDerived"></div>
-      <p class="note">厚生年金の額を入れると、<b>在職老齢年金</b>（働いている年は、厚生年金の月額＋給与の月額が65万円を超えた分の半分が支給停止）を計算に入れます。給与は「その他の収入」の給与収入と「何歳の年まで働くか」を使います。月給が65万円を超える方・賞与が1回150万円を超える方は、標準報酬の上限があるので右の欄に月額を直接入れてください。</p>
+      <p class="note">厚生年金の額を入れると、<b>在職老齢年金</b>（働いている年は、厚生年金の月額＋給与の月額が65万円を超えた分の半分が支給停止）を計算に入れます。給与は「その他の収入」の給与収入と「何歳の年まで働くか」を使います。右の欄（標準報酬月額＋直近1年の賞与÷12）が空欄なら、給与収入（年額）÷12で計算します。月給が65万円を超える方・賞与が1回150万円を超える方は、標準報酬の上限があるので右の欄に直接入れてください。<b>厚生年金に加入せずに働く方</b>（自営・業務委託、勤務時間が短く加入しない方など）は「厚生年金に加入して働く」のチェックを外すと、支給停止なしで計算します。70歳以上の方は保険料の負担はありませんが、加入する方と同じ働き方なら在職老齢年金の対象なので、チェックは付けたままにしてください。</p>
       <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0 4px;">
         <label class="toggle"><input type="checkbox" id="spOn" onchange="toggleSpouse()"> 配偶者の加給年金を計算する</label>
       </div>
@@ -211,8 +215,12 @@
             <label>加給年金が終わる配偶者の年齢</label>
             <input type="number" class="agebox" id="spStop" min="55" max="65" step="1" inputmode="numeric" value="65" oninput="refreshAll()">
           </div>
+          <div class="field narrow wide">
+            <label>配偶者の誕生月</label>
+            <select id="spMonth" onchange="refreshAll()"><option value="">わからない</option><option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select>
+          </div>
         </div>
-        <p class="note">加給年金は、ご本人の厚生年金の加入が20年以上あり、65歳未満の配偶者の生計を維持している場合（配偶者の年収850万円未満）に付きます。配偶者が65歳になると終わります。<b>配偶者自身が厚生年金に20年以上加入している場合</b>は、配偶者が自分の老齢厚生年金（特別支給を含む）を受け取れる年齢になった時点で止まるので、その年齢（60〜64歳）を右の欄に入れてください。</p>
+        <p class="note">加給年金は、ご本人の厚生年金の加入が20年以上あり、65歳未満の配偶者の生計を維持している場合（配偶者の年収850万円未満）に付きます。配偶者が65歳になると終わります。<b>配偶者自身が厚生年金に20年以上加入している場合</b>は、配偶者が自分の老齢厚生年金（特別支給を含む）を受け取れる年齢になった時点で止まるので、その年齢（60〜64歳）を「加給年金が終わる配偶者の年齢」に入れてください。加給年金は、配偶者がその年齢になる月の分まで付きます（1日生まれの方は前の月）。誕生月が「わからない」のときは6月として計算します。</p>
       </div>
     </div>
   </div>
@@ -305,10 +313,11 @@
   </ul>
   <b>在職老齢年金・加給年金の計算ルール（詳細入力で老齢厚生年金の額を入れた場合・令和8年度の額）</b>
   <ul>
-    <li><b>在職老齢年金</b>：給与収入のある年は厚生年金に加入して働いているものとみなし、「厚生年金（報酬比例部分）の月額＋総報酬月額相当額」が支給停止調整額（月65万円）を超えた分の2分の1を、厚生年金から支給停止します。老齢基礎年金は止まりません。総報酬月額相当額は、入力がなければ給与収入（年額）÷12で計算します。70歳以降も同じ計算です。</li>
+    <li><b>在職老齢年金</b>：給与収入のある年は厚生年金に加入して働いているものとし（「厚生年金に加入して働く」のチェックを外した場合は支給停止なし）、「厚生年金（報酬比例部分）の月額＋総報酬月額相当額」が支給停止調整額（月65万円）を超えた分の2分の1を、厚生年金から支給停止します。老齢基礎年金は止まりません。総報酬月額相当額（標準報酬月額＋直近1年の賞与÷12）は、入力がなければ給与収入（年額）÷12で計算します。70歳以降も同じ計算です。</li>
     <li><b>繰下げとの関係</b>：厚生年金を繰下げた場合、待機中に在職老齢年金で止まるはずだった分は増額の対象になりません。繰下げで増えた分（繰下げ加算額）は、在職による支給停止の対象外として計算します。</li>
-    <li><b>加給年金</b>：年423,700円（特別加算を含む）。令和7年の法改正により、2028年4月以後に受給権が生じる方は年381,300円（令和8年度の価格）で計算します。ご本人が65歳以上で厚生年金を受け取り始めてから、配偶者が65歳（または入力した年齢）になる前の年まで付きます。厚生年金が全額支給停止の年、厚生年金の繰下げ待機中は付きません（繰下げても増えません）。加給年金も課税の対象です。</li>
-    <li><b>年単位の計算</b>：このアプリは1年単位で計算するため、65歳になる年は1年分の年金を受け取り、配偶者が65歳になる年は加給年金なしとして数えます（実際は月単位です）。月単位の詳しい試算や「働き損」の境目は「在職老齢年金シミュレーター」をお使いください。</li>
+    <li><b>加給年金</b>：年423,700円（特別加算を含む）。令和7年の法改正により、2028年4月以後に受給権が生じる方は年381,300円（令和8年度の価格）で計算します。ご本人が65歳以上で厚生年金を受け取り始めてから、配偶者が65歳（または入力した年齢）になる月の分まで付きます。厚生年金が全額支給停止の年、厚生年金の繰下げ待機中は付きません（繰下げても増えません）。加給年金も課税の対象です。</li>
+    <li><b>受け取り始める年の月割り</b>：詳細入力では、公的年金は「受け取り始める年齢になった月（誕生日の前日の月）の翌月分」から数えます。たとえば12月生まれの方が65歳から受け取る場合、65歳になる年は0か月分で、翌年から1年分です。加給年金も月割りで、配偶者の誕生月が「わからない」のときは6月として計算します。簡易入力は生年月日がないので、受け取り始める年も1年分として数えます。</li>
+    <li><b>月の数え方の注意</b>：「何月分の年金か」で数えています。実際の年金は2か月分をまとめて後払い（12月分・1月分は2月に入金）なので、入金の時期や、税金がかかる年とは少しずれます。働くのをやめる年は「何歳の年まで働くか」で入力した年の12月まで働くものとして数えます。月単位の詳しい試算や「働き損」の境目は「在職老齢年金シミュレーター」をお使いください。</li>
     <li><b>考慮していないこと</b>：60歳以降に働いて厚生年金が増える分（在職定時改定・退職時改定）、経過的加算、振替加算、子の加給年金、配偶者自身の年金、雇用保険の給付との調整。</li>
   </ul>
   <b>社会保険料の計算ルール（都道府県を選んだ場合・単身の概算）</b>
@@ -741,56 +750,73 @@ const ZAI = {
    p.kosei65（65歳時の老齢厚生年金・報酬比例部分の年額）があれば、基礎と厚生を分けて
    ・在職老齢年金：働いている年は 基本月額＋総報酬月額相当額 が65万円を超える分の1/2を厚生年金から停止
    ・繰下げ：待機中に在職で止まるはずだった分は増額の対象外。繰下げ加算額は停止の対象外
-   ・加給年金：本人65歳以上かつ厚生年金の受取開始後、配偶者が stopAge（通常65歳）になる前の年まで。厚生年金が全額停止の年は出ない
+   ・加給年金：本人65歳以上かつ厚生年金の受取開始後、配偶者が stopAge（通常65歳）になる月まで。厚生年金が全額停止の年は出ない
+   ・p.birthYM（65歳到達の基準＝誕生日の前日の年×12＋月）があれば、受け取り始める年は月割り。p.noKosei なら在職停止なし
    戻り値 { detail, amt, at(age)→{total,kiso,kosei,kakyu,stop}, ... } */
 function pubSchedule(p){
   const total65 = p.pension65 || 0, sB = p.pubStartAge;
   const zero = { total:0, kiso:0, kosei:0, kakyu:0, stop:0 };
+  // 月割り：年金は「その年齢に達した月（誕生日の前日の月）の翌月分」から。生年月日が分かるとき（birthYM）だけ月割りにする
+  const hasYM = p.birthYM !== null && p.birthYM !== undefined;
+  const f = hasYM ? Math.max(0, Math.min(12, (p.baseYear - p.nowAge)*12 + 11 - p.birthYM)) : 12;   // 受け取り始める年の月数
+  const mFrom = (age, S) => Math.max(0, Math.min(12, 12*(age - S) + f));                           // その年のうち受け取る月数
+  const part = (annual, m) => m >= 12 ? annual : Math.floor(annual * m / 12);
   if (!(p.kosei65 > 0)){
     const amt = publicPensionAt(total65, sB);
-    return { detail:false, amt, at: age => (amt > 0 && age >= sB) ? { total:amt, kiso:0, kosei:0, kakyu:0, stop:0 } : zero };
+    return { detail:false, amt, f, sB, at: age => { const m = amt > 0 ? mFrom(age, sB) : 0; return m > 0 ? { total:part(amt, m), kiso:0, kosei:0, kakyu:0, stop:0 } : zero; } };
   }
   const kosei65 = Math.min(p.kosei65, total65), kiso65 = total65 - kosei65;
   const sK = (p.pubStartK === null || p.pubStartK === undefined) ? sB : p.pubStartK;
   const kisoAmt = publicPensionAt(kiso65, sB);
   const baseK = sK < 65 ? publicPensionAt(kosei65, sK) : kosei65;      // 繰下げ加算を除く（在職停止の判定に使う額）
-  const working = age => p.salary > 0 && age <= p.salaryUntil;
+  const working = age => p.salary > 0 && age <= p.salaryUntil && !p.noKosei;   // 厚生年金に加入して働いている年
   const soho = p.sohoshu > 0 ? p.sohoshu : (p.salary || 0) / 12;      // 総報酬月額相当額
-  const stopOf = (age, annual) => {
+  const stopM = (age, annual) => {                                     // 1か月あたりの支給停止額
     if (!working(age) || annual <= 0) return 0;
     const bm = annual / 12;
-    return Math.floor(12 * Math.min(bm, Math.max(0, (bm + soho - ZAI.stopBase) / 2)));
+    return Math.min(bm, Math.max(0, (bm + soho - ZAI.stopBase) / 2));
   };
-  let incK = 0;                                                        // 繰下げ加算額（年額）
-  if (sK > 65) for (let a = 65; a < Math.min(sK, 75); a++) incK += (kosei65 - stopOf(a, kosei65)) * 0.007 * 12;
-  incK = Math.floor(incK);
-  const incFull = sK > 65 ? Math.floor(kosei65 * 0.007 * 12 * (Math.min(sK, 75) - 65)) : 0;   // 在職停止が無かった場合の繰下げ加算額
+  const stopOf = (age, annual) => Math.floor(12 * stopM(age, annual));
+  // 繰下げ待機の月数（その年のうち、65歳到達の翌月から受取開始の前月まで）
+  const waitM = age => sK > 65 ? mFrom(age, 65) - mFrom(age, Math.min(sK, 75)) : 0;
+  let incK = 0, incFull = 0;                                           // 繰下げ加算額（年額）／在職停止が無かった場合
+  if (sK > 65) for (let a = 65; a <= Math.min(sK, 75); a++){
+    incK += (kosei65 - 12*stopM(a, kosei65)) * 0.007 * waitM(a);     // 月0.7％×待機月数（在職で止まる分は対象外）
+    incFull += kosei65 * 0.007 * waitM(a);
+  }
+  incK = Math.floor(incK + 1e-6); incFull = Math.floor(incFull + 1e-6);
   // 加給年金
   const sp = p.spouse || null;
   const kStart = Math.max(65, sK);                                     // 加給年金が付き始める本人の年齢
   let kakyuAmt = 0;
   if (sp){
-    const isNew = (p.birthYM !== null && p.birthYM !== undefined)
+    const isNew = hasYM
       ? p.birthYM + kStart*12 >= ZAI.kakyuCutYM
       : p.baseYear + (kStart - p.nowAge) >= 2029;
     kakyuAmt = isNew ? ZAI.kakyuNew : ZAI.kakyu;
   }
   const spAge = age => sp.nowAge + (age - p.nowAge);
-  const spOk = age => sp && age >= 65 && spAge(age) < Math.min(65, sp.stopAge || 65);
+  const spEnd = sp ? Math.min(65, sp.stopAge || 65) : 65;
+  // 配偶者側：その年のうち加給年金が付く月数（終わる年齢になる年は、誕生月まで。月が分からなければ従来どおり0か月）
+  const spM = age => !sp ? 0 : spAge(age) < spEnd ? 12 : (spAge(age) === spEnd && hasYM ? (sp.month ? sp.month : 6) : 0);
+  // 本人側（年の後ろ寄り）と配偶者側（年の前寄り）の重なる月数
+  const kM = (age, S) => Math.max(0, mFrom(age, S) + spM(age) - 12);
   const at = age => {
-    const kiso = age >= sB ? kisoAmt : 0;
+    const kiso = part(kisoAmt, mFrom(age, sB));
     let kosei = 0, stop = 0, kakyu = 0;
-    if (age >= sK){
-      stop = stopOf(age, baseK);
-      kosei = baseK - stop + incK;
-      if (spOk(age) && baseK - stop > 0) kakyu = kakyuAmt;
+    const mK = mFrom(age, sK);
+    if (mK > 0){
+      const st = stopOf(age, baseK);
+      stop = part(st, mK);
+      kosei = part(baseK + incK, mK) - stop;
+      if (baseK - st > 0) kakyu = part(kakyuAmt, kM(age, kStart));
     }
     return { total: kiso + kosei + kakyu, kiso, kosei, kakyu, stop };
   };
-  // 繰下げ待機中に受け取れなかった加給年金（65歳から受け取っていれば出ていた年の分）
+  // 繰下げ待機中に受け取れなかった加給年金（65歳から受け取っていれば出ていた分）
   let lostKakyu = 0;
-  if (sp && sK > 65) for (let a = 65; a < sK; a++) if (spOk(a) && kosei65 - stopOf(a, kosei65) > 0) lostKakyu += kakyuAmt;
-  return { detail:true, amt: kisoAmt + baseK + incK, at, sB, sK, kisoAmt, baseK, incK, kakyuAmt, lostKakyu, soho, kiso65, kosei65, incFull };
+  if (sp && sK > 65) for (let a = 65; a <= sK; a++) if (kosei65 - stopOf(a, kosei65) > 0) lostKakyu += part(kakyuAmt, kM(a, 65)) - part(kakyuAmt, kM(a, sK));
+  return { detail:true, amt: kisoAmt + baseK + incK, at, f, sB, sK, kisoAmt, baseK, incK, kakyuAmt, lostKakyu, soho, kiso65, kosei65, incFull, noKosei: !!p.noKosei };
 }
 // 年金の年額（年初払い・利回りrで残高が増える前提。r=0なら単純割り）
 function annuityPayment(principal, years, ratePct){
@@ -802,7 +828,7 @@ function annuityPayment(principal, years, ratePct){
 }
 
 /* プラン1つ分の試算。
-   p = {baseYear, nowAge, endAge, pension65, pubStartAge, [kosei65, pubStartK, sohoshu, spouse:{nowAge,stopAge}, birthYM], salary, salaryUntil, other, otherFrom, otherTo, otherDeduction,
+   p = {baseYear, nowAge, endAge, pension65, pubStartAge, [kosei65, pubStartK, sohoshu, noKosei, spouse:{nowAge,stopAge,month}, birthYM], salary, salaryUntil, other, otherFrom, otherTo, otherDeduction,
         assets:[{no,isDC,isOfficer,isDisability,total,start,end, recvAge, lump, penStartAge, penYears, rate, desc}]} */
 function simulatePlan(p){
   const yearOf = age => p.baseYear + (age - p.nowAge);
@@ -1281,22 +1307,23 @@ function copyPlan(p){
 function toggleSpouse(){ $("spBody").classList.toggle("hide", !$("spOn").checked); refreshAll(); }
 // 公的年金まわり（在職老齢年金・加給年金）の入力。詳細入力で厚生年金の額が入っているときだけ有効
 function readPub(errors){
-  const o = { kosei65:0, sohoshu:0, spouse:null, birthYM:null };
+  const o = { kosei65:0, sohoshu:0, noKosei:false, spouse:null, birthYM:null };
   if (mode !== "detail") return o;
-  o.kosei65 = numVal("kosei65");
-  if (!o.kosei65) return o;
-  if (o.kosei65 > numVal("pension65")) errors.push("公的年金：老齢厚生年金の額が、公的年金の合計額を超えています");
-  o.sohoshu = numVal("sohoshu");
   const b = $("birth").value;
   if (b){
     const dt = addDays(d(b), -1);                 // 65歳に達するのは誕生日の前日
     o.birthYM = dt.getFullYear()*12 + dt.getMonth();
   }
+  o.kosei65 = numVal("kosei65");
+  if (!o.kosei65) return o;
+  if (o.kosei65 > numVal("pension65")) errors.push("公的年金：老齢厚生年金の額が、公的年金の合計額を超えています");
+  o.sohoshu = numVal("sohoshu");
+  o.noKosei = !$("koseiIn").checked;
   if ($("spOn").checked){
     const sa = ageVal("spAge"), st = ageVal("spStop");
     if (sa === null) errors.push("加給年金：配偶者の年齢を入力してください");
     else if (st === null || st < 55 || st > 65) errors.push("加給年金：加給年金が終わる配偶者の年齢は55〜65歳で入力してください");
-    else o.spouse = { nowAge: sa, stopAge: st };
+    else o.spouse = { nowAge: sa, stopAge: st, month: Number($("spMonth").value) || 0 };
   }
   return o;
 }
@@ -1421,10 +1448,11 @@ function refreshZai(){
   let t = `厚生年金（65歳から受け取る場合）：年額 ${YEN(k)} ＝ <b>月額 約${R(bm)}</b>`;
   if (k > numVal("pension65")) t += `<span class="sub" style="color:#b3261e; font-weight:bold;">⚠ 公的年金の合計額を超えています</span>`;
   if (bm < 20000) t += `<span class="sub" style="color:#b3261e; font-weight:bold;">⚠ 月額がかなり小さい数字です。月額を入れていませんか？　この欄は年額（月額×12）で入れてください</span>`;
-  if (!sal) t += `<span class="sub">給与収入が未入力なので、在職老齢年金による支給停止はありません</span>`;
+  if (!$("koseiIn").checked) t += `<span class="sub">厚生年金に加入せずに働く前提なので、在職老齢年金による支給停止はありません</span>`;
+  else if (!sal) t += `<span class="sub">給与収入が未入力なので、在職老齢年金による支給停止はありません</span>`;
   else {
     const sum = bm + so, stop = Math.min(bm, Math.max(0, (sum - ZAI.stopBase) / 2));
-    t += `<span class="sub">厚生年金の月額 ${R(bm)} ＋ 給与の月額 ${R(so)} ＝ ${R(sum)}（基準は月${YEN(ZAI.stopBase)}）</span>`;
+    t += `<span class="sub">厚生年金の月額 ${R(bm)} ＋ 標準報酬月額＋賞与÷12 ${R(so)} ＝ ${R(sum)}（基準は月${YEN(ZAI.stopBase)}）</span>`;
     t += stop <= 0 ? `<span class="sub">基準を超えないので、働いている間も支給停止はありません</span>`
        : `<span class="sub" style="color:#b3261e; font-weight:bold;">基準を ${R(sum - ZAI.stopBase)} 超える → その半分の 月${R(stop)}（年 約${R(stop*12)}）が支給停止${stop >= bm ? "（厚生年金の全額）" : `・受け取れる厚生年金は 月${R(bm - stop)}`}</span>`;
   }
@@ -1466,7 +1494,7 @@ function refreshPlan(p){
   else if (!pu.kosei65){
     const amt = publicPensionAt(p65, ps);
     const pct = Math.round(amt / p65 * 1000) / 10;
-    pb.innerHTML = `年額 ${YEN(amt)}<span class="sub">${ps===65 ? "65歳から（増減なし）" : (ps<65 ? `繰上げ：65歳時の${pct}％` : `繰下げ：65歳時の${pct}％`)}</span>`;
+    pb.innerHTML = `年額 ${YEN(amt)}<span class="sub">${ps===65 ? "65歳から（増減なし）" : (ps<65 ? `繰上げ：65歳時の${pct}％` : `繰下げ：65歳時の${pct}％`)}</span>` + firstYearNote(pu.birthYM, ps);
   } else {
     const kRaw = ageVal(`p${p}_pubK`);
     const nowAge = $("birth").value ? BASE_YEAR - Number($("birth").value.slice(0,4)) : null;
@@ -1477,9 +1505,21 @@ function refreshPlan(p){
       salary:numVal("salary"), salaryUntil:ageVal("salaryUntil") === null ? -1 : ageVal("salaryUntil"), ...pu }), ageVal("endAge") || 90).map((t,i) => i ? `<span class="sub">${t}</span>` : t).join("");
   }
 }
+// 受け取り始める年が何か月分になるか（生年月日が分かるときだけ）
+function monthsFirst(birthYM){
+  const b = $("birth").value; if (!b || birthYM === null || birthYM === undefined) return 12;
+  return Math.max(0, Math.min(12, Number(b.slice(0,4))*12 + 11 - birthYM));
+}
+function firstText(m, age){
+  if (m >= 12) return "";
+  const why = "（年金は誕生月の翌月分から。1日生まれの方は誕生月の分から）";
+  return m === 0 ? `${age}${typeof age === "number" ? "歳に" : ""}なる年は受け取る月がなく、翌年から1年分になります${why}` : `${age}${typeof age === "number" ? "歳に" : ""}なる年は${m}か月分です${why}`;
+}
+function firstYearNote(birthYM, age){ const t = firstText(monthsFirst(birthYM), age); return t ? `<span class="sub">${t}</span>` : ""; }
 // 公的年金の見込みを文章にする（先頭が見出し、以降は補足行）
 function pubSummary(sc, endAge){
   const out = [`基礎年金 ${sc.sB}歳から 年額${YEN(sc.kisoAmt)} ／ 厚生年金 ${sc.sK}歳から 年額${YEN(sc.baseK + sc.incK)}`];
+  if (sc.f < 12) out.push(firstText(sc.f, sc.sB === sc.sK ? sc.sB : "受け取り始める年齢に"));
   if (sc.incK > 0) out.push(`厚生年金の繰下げで増える額 年${YEN(sc.incK)}（65歳時の額 ${YEN(sc.kosei65)} に対して）`);
   // 在職による支給停止・加給年金の年齢の範囲
   const span = (f) => { const g = []; let cur = null;
@@ -1487,8 +1527,8 @@ function pubSummary(sc, endAge){
       if (v > 0 && cur && cur.v === v && cur.to === a-1) cur.to = a; else if (v > 0){ cur = { from:a, to:a, v }; g.push(cur); } }
     return g; };
   const stops = span(x => x.stop), kk = span(x => x.kakyu);
-  if (stops.length) out.push(`<b style="color:#b3261e;">在職老齢年金：</b>` + stops.map(g => `${g.from}歳${g.to>g.from?`〜${g.to}歳`:""}は厚生年金のうち年${YEN(g.v)}が支給停止${g.v >= sc.baseK ? "（全額停止）" : ""}`).join("、") + `（給与の月額 ${YEN(Math.round(sc.soho))}で計算）`);
-  else if (!(sc.incFull > sc.incK)) out.push(`在職老齢年金による支給停止はありません`);
+  if (stops.length) out.push(`<b style="color:#b3261e;">在職老齢年金：</b>` + stops.map(g => `${g.from}歳${g.to>g.from?`〜${g.to}歳`:""}は厚生年金のうち年${YEN(g.v)}が支給停止${g.v >= sc.baseK ? "（全額停止）" : ""}`).join("、") + `（標準報酬月額＋賞与÷12 ＝ ${YEN(Math.round(sc.soho))}で計算）`);
+  else if (!(sc.incFull > sc.incK)) out.push(sc.noKosei ? `在職老齢年金による支給停止はありません（厚生年金に加入せずに働く前提）` : `在職老齢年金による支給停止はありません`);
   if (sc.incFull > sc.incK) out.push(`<b style="color:#b3261e;">在職老齢年金：</b>繰下げ待機中に働いている間は、支給停止になるはずだった分が増額されません（繰下げで増える額が年${YEN(sc.incFull - sc.incK)}少なくなります）`);
   if (sc.kakyuAmt){
     if (kk.length) out.push(`<b style="color:var(--ok);">加給年金：</b>` + kk.map(g => `${g.from}歳${g.to>g.from?`〜${g.to}歳`:""}に年${YEN(g.v)}`).join("、") + `（合計 ${YEN(kk.reduce((t,g)=>t+g.v*(g.to-g.from+1),0))}）`);
