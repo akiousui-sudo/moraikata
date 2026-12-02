@@ -185,6 +185,36 @@
       </div>
     </div>
     <p class="note">「ねんきん定期便」などの65歳時点の見込額を入れてください。受け取り始める年齢はプランごとに設定でき、繰上げ（1か月あたり0.4％減）・繰下げ（1か月あたり0.7％増）を自動で反映します。受け取らない場合は空欄または0。</p>
+    <div class="detailOnly">
+      <div class="row">
+        <div class="field">
+          <label>うち老齢厚生年金（報酬比例部分）の<b>年額</b>（円）※月額ではありません</label>
+          <input type="text" id="kosei65" inputmode="numeric" placeholder="例：1,100,000（空欄なら下の計算はしません）" onblur="fmtNum(this); refreshAll()">
+        </div>
+        <div class="field">
+          <label>在職老齢年金の計算に使う月額（総報酬月額相当額・円）</label>
+          <input type="text" id="sohoshu" inputmode="numeric" placeholder="空欄＝給与収入（年額）÷12" onblur="fmtNum(this); refreshAll()">
+        </div>
+      </div>
+      <div class="derived hide" id="zaiDerived"></div>
+      <p class="note">厚生年金の額を入れると、<b>在職老齢年金</b>（働いている年は、厚生年金の月額＋給与の月額が65万円を超えた分の半分が支給停止）を計算に入れます。給与は「その他の収入」の給与収入と「何歳の年まで働くか」を使います。月給が65万円を超える方・賞与が1回150万円を超える方は、標準報酬の上限があるので右の欄に月額を直接入れてください。</p>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0 4px;">
+        <label class="toggle"><input type="checkbox" id="spOn" onchange="toggleSpouse()"> 配偶者の加給年金を計算する</label>
+      </div>
+      <div id="spBody" class="hide">
+        <div class="row">
+          <div class="field narrow wide">
+            <label id="lblSpAge">配偶者の今年の年末時点の年齢</label>
+            <input type="number" class="agebox" id="spAge" min="20" max="100" step="1" inputmode="numeric" placeholder="例：55" oninput="refreshAll()">
+          </div>
+          <div class="field narrow wide">
+            <label>加給年金が終わる配偶者の年齢</label>
+            <input type="number" class="agebox" id="spStop" min="55" max="65" step="1" inputmode="numeric" value="65" oninput="refreshAll()">
+          </div>
+        </div>
+        <p class="note">加給年金は、ご本人の厚生年金の加入が20年以上あり、65歳未満の配偶者の生計を維持している場合（配偶者の年収850万円未満）に付きます。配偶者が65歳になると終わります。<b>配偶者自身が厚生年金に20年以上加入している場合</b>は、配偶者が自分の老齢厚生年金（特別支給を含む）を受け取れる年齢になった時点で止まるので、その年齢（60〜64歳）を右の欄に入れてください。</p>
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -249,6 +279,11 @@
   </div>
 
   <button class="calc" onclick="run()">計算する</button>
+  <div style="text-align:right; margin-top:8px;">
+    <button type="button" class="mini" onclick="clearInputs()">入力をすべて消す</button>
+    <button type="button" class="mini" onclick="saveCheck()">チェック用データを保存（入力と結果をファイルに書き出す）</button>
+  </div>
+  <div class="derived hide" id="saveMsg" style="margin-top:8px;"></div>
 
   <div id="output" style="margin-top:16px;"></div>
 
@@ -265,8 +300,16 @@
     <li><b>住民税</b>：所得割10％＋均等割5,000円（森林環境税を含む）。基礎控除43万円、調整控除を反映。合計所得45万円以下は非課税として計算（単身・生活保護基準1級地の場合。お住まいの地域や扶養の人数で変わります）。住民税は実際には翌年度に課税されますが、表ではその所得があった年に並べています。</li>
     <li><b>年金の年額</b>：年金に回す額を、開始年齢から受取年数で均等に取り崩します。運用利回りを入れると、残高がその利回りで増える前提で毎年の受取額を同額にします（年1回・年初に受け取る計算）。0％なら単純に年数で割った額です。年金開始が受取開始年齢より後の場合、その間も同じ利回りで増えるものとします。</li>
     <li><b>「手取りが最大になる一時金の額を自動で探す」</b>：受取年齢・年金の受取年数・利回りなどは今の設定のまま、各退職金・DCの一時金の額だけを変えて、退職金・DCの手取り合計が最大になる組み合わせを探します（5％刻みの総当たりのあと1万円単位まで絞り込み）。手取りが同じなら一時金が多い方を選びます。</li>
-    <li><b>「年金受取で増える税」</b>：DC・企業年金を年金で受け取ると、公的年金や給与と合算して税額が決まります。その年の税額から「DC・企業年金の年金が無かった場合の税額」を引いた差を、年金受取で増える税として表示します。退職金・DCごとの数字は「その年金だけを外した場合との差」です（複数の年金が重なる年は、合計と一致しないことがあります）。</li>
+    <li><b>「年金受取で増える税」</b>：DC・企業年金を年金で受け取ると、公的年金や給与と合算して税額が決まります。その年の税額から「DC・企業年金の年金が無かった場合の税額」を引いた差を、年金受取で増える税として表示します。退職金・DCごとの数字は、その年金だけを外した場合との差をもとに、合計と合うように割り振った額です。都道府県を選んだ場合は、増えた社会保険料が所得控除になって税が少し減る分も差し引いています（そのため、年金の受取が終わった翌年などに小さなマイナスが出ることがあります）。</li>
     <li><b>「退職金・DCにかかる税」</b>：退職金・DCがまったく無かった場合の税額との差額です。公的年金や給与にもともとかかる税は含めません。プラン同士はこの数字で比べられます。</li>
+  </ul>
+  <b>在職老齢年金・加給年金の計算ルール（詳細入力で老齢厚生年金の額を入れた場合・令和8年度の額）</b>
+  <ul>
+    <li><b>在職老齢年金</b>：給与収入のある年は厚生年金に加入して働いているものとみなし、「厚生年金（報酬比例部分）の月額＋総報酬月額相当額」が支給停止調整額（月65万円）を超えた分の2分の1を、厚生年金から支給停止します。老齢基礎年金は止まりません。総報酬月額相当額は、入力がなければ給与収入（年額）÷12で計算します。70歳以降も同じ計算です。</li>
+    <li><b>繰下げとの関係</b>：厚生年金を繰下げた場合、待機中に在職老齢年金で止まるはずだった分は増額の対象になりません。繰下げで増えた分（繰下げ加算額）は、在職による支給停止の対象外として計算します。</li>
+    <li><b>加給年金</b>：年423,700円（特別加算を含む）。令和7年の法改正により、2028年4月以後に受給権が生じる方は年381,300円（令和8年度の価格）で計算します。ご本人が65歳以上で厚生年金を受け取り始めてから、配偶者が65歳（または入力した年齢）になる前の年まで付きます。厚生年金が全額支給停止の年、厚生年金の繰下げ待機中は付きません（繰下げても増えません）。加給年金も課税の対象です。</li>
+    <li><b>年単位の計算</b>：このアプリは1年単位で計算するため、65歳になる年は1年分の年金を受け取り、配偶者が65歳になる年は加給年金なしとして数えます（実際は月単位です）。月単位の詳しい試算や「働き損」の境目は「在職老齢年金シミュレーター」をお使いください。</li>
+    <li><b>考慮していないこと</b>：60歳以降に働いて厚生年金が増える分（在職定時改定・退職時改定）、経過的加算、振替加算、子の加給年金、配偶者自身の年金、雇用保険の給付との調整。</li>
   </ul>
   <b>社会保険料の計算ルール（都道府県を選んだ場合・単身の概算）</b>
   <ul>
@@ -278,7 +321,7 @@
     <li><b>介護保険</b>：都道府県内の平均基準額（第9期＝令和6〜8年度、厚生労働省公表）に、国の標準13段階の割合（0.285〜2.4）を掛けます。段階の数や割合は市区町村ごとに違います。</li>
     <li><b>退職金の一時金</b>は、これらの保険料の計算には入りません（分離課税の退職所得のため）。年金で受け取った分だけが保険料を押し上げます。</li>
   </ul>
-  <p>※本アプリは概算シミュレーションです。社会保険料は、選んだ都道府県の現在の料率が将来も続く前提の概算で、<b>ご家族が同じ国保に入っている場合の均等割、会社の健康保険の任意継続や家族の扶養に入る場合、医療費の自己負担割合（2割・3割）や高額療養費の区分への影響は考慮していません</b>。将来の年は、現在決まっている税制が続く前提で計算しています。DC年金の給付事務手数料、確定給付企業年金の本人拠出分の非課税、公的年金の加給年金・在職老齢年金による支給停止は考慮していません。</p>
+  <p>※本アプリは概算シミュレーションです。社会保険料は、選んだ都道府県の現在の料率が将来も続く前提の概算で、<b>ご家族が同じ国保に入っている場合の均等割、会社の健康保険の任意継続や家族の扶養に入る場合、医療費の自己負担割合（2割・3割）や高額療養費の区分への影響は考慮していません</b>。将来の年は、現在決まっている税制が続く前提で計算しています。DC年金の給付事務手数料、確定給付企業年金の本人拠出分の非課税は考慮していません。在職老齢年金・加給年金は、詳細入力で老齢厚生年金の額を入れた場合だけ計算します（簡易入力では考慮しません）。</p>
   <p>※公的年金の繰上げ減額率0.4％は昭和37年4月2日以後生まれの方の率です（それより前に生まれた方は0.5％）。</p>
   <p>※実際の課税は源泉徴収・確定申告で確定します。DCや企業年金で一時金と年金を組み合わせられるかどうか、受取年数の選択肢は、加入しているプランの規約によります。</p>
 </footer>
@@ -686,6 +729,69 @@ function publicPensionAt(pension65, startAge){
   const f = a < 65 ? 1 - 0.004*12*(65-a) : 1 + 0.007*12*(a-65);
   return Math.floor(pension65 * f);
 }
+/* 在職老齢年金・加給年金（令和8年度の額。毎年4月に改定＝「在職老齢年金シミュレーター」の CONF と同時に直す） */
+const ZAI = {
+  stopBase: 650000,          // 支給停止調整額（月額）
+  kakyu: 423700,             // 配偶者加給年金（年額・特別加算込み）
+  kakyuNew: 381300,          // 2028年4月以後に受給権が生じる人（令和7年改正で1割減・令和8年度価格）
+  kakyuCutYM: 2028*12 + 3    // 2028年4月
+};
+/* 公的年金の年ごとの額。
+   p.kosei65 が無ければ従来どおり（合計額に繰上げ・繰下げ率を掛けるだけ）。
+   p.kosei65（65歳時の老齢厚生年金・報酬比例部分の年額）があれば、基礎と厚生を分けて
+   ・在職老齢年金：働いている年は 基本月額＋総報酬月額相当額 が65万円を超える分の1/2を厚生年金から停止
+   ・繰下げ：待機中に在職で止まるはずだった分は増額の対象外。繰下げ加算額は停止の対象外
+   ・加給年金：本人65歳以上かつ厚生年金の受取開始後、配偶者が stopAge（通常65歳）になる前の年まで。厚生年金が全額停止の年は出ない
+   戻り値 { detail, amt, at(age)→{total,kiso,kosei,kakyu,stop}, ... } */
+function pubSchedule(p){
+  const total65 = p.pension65 || 0, sB = p.pubStartAge;
+  const zero = { total:0, kiso:0, kosei:0, kakyu:0, stop:0 };
+  if (!(p.kosei65 > 0)){
+    const amt = publicPensionAt(total65, sB);
+    return { detail:false, amt, at: age => (amt > 0 && age >= sB) ? { total:amt, kiso:0, kosei:0, kakyu:0, stop:0 } : zero };
+  }
+  const kosei65 = Math.min(p.kosei65, total65), kiso65 = total65 - kosei65;
+  const sK = (p.pubStartK === null || p.pubStartK === undefined) ? sB : p.pubStartK;
+  const kisoAmt = publicPensionAt(kiso65, sB);
+  const baseK = sK < 65 ? publicPensionAt(kosei65, sK) : kosei65;      // 繰下げ加算を除く（在職停止の判定に使う額）
+  const working = age => p.salary > 0 && age <= p.salaryUntil;
+  const soho = p.sohoshu > 0 ? p.sohoshu : (p.salary || 0) / 12;      // 総報酬月額相当額
+  const stopOf = (age, annual) => {
+    if (!working(age) || annual <= 0) return 0;
+    const bm = annual / 12;
+    return Math.floor(12 * Math.min(bm, Math.max(0, (bm + soho - ZAI.stopBase) / 2)));
+  };
+  let incK = 0;                                                        // 繰下げ加算額（年額）
+  if (sK > 65) for (let a = 65; a < Math.min(sK, 75); a++) incK += (kosei65 - stopOf(a, kosei65)) * 0.007 * 12;
+  incK = Math.floor(incK);
+  const incFull = sK > 65 ? Math.floor(kosei65 * 0.007 * 12 * (Math.min(sK, 75) - 65)) : 0;   // 在職停止が無かった場合の繰下げ加算額
+  // 加給年金
+  const sp = p.spouse || null;
+  const kStart = Math.max(65, sK);                                     // 加給年金が付き始める本人の年齢
+  let kakyuAmt = 0;
+  if (sp){
+    const isNew = (p.birthYM !== null && p.birthYM !== undefined)
+      ? p.birthYM + kStart*12 >= ZAI.kakyuCutYM
+      : p.baseYear + (kStart - p.nowAge) >= 2029;
+    kakyuAmt = isNew ? ZAI.kakyuNew : ZAI.kakyu;
+  }
+  const spAge = age => sp.nowAge + (age - p.nowAge);
+  const spOk = age => sp && age >= 65 && spAge(age) < Math.min(65, sp.stopAge || 65);
+  const at = age => {
+    const kiso = age >= sB ? kisoAmt : 0;
+    let kosei = 0, stop = 0, kakyu = 0;
+    if (age >= sK){
+      stop = stopOf(age, baseK);
+      kosei = baseK - stop + incK;
+      if (spOk(age) && baseK - stop > 0) kakyu = kakyuAmt;
+    }
+    return { total: kiso + kosei + kakyu, kiso, kosei, kakyu, stop };
+  };
+  // 繰下げ待機中に受け取れなかった加給年金（65歳から受け取っていれば出ていた年の分）
+  let lostKakyu = 0;
+  if (sp && sK > 65) for (let a = 65; a < sK; a++) if (spOk(a) && kosei65 - stopOf(a, kosei65) > 0) lostKakyu += kakyuAmt;
+  return { detail:true, amt: kisoAmt + baseK + incK, at, sB, sK, kisoAmt, baseK, incK, kakyuAmt, lostKakyu, soho, kiso65, kosei65, incFull };
+}
 // 年金の年額（年初払い・利回りrで残高が増える前提。r=0なら単純割り）
 function annuityPayment(principal, years, ratePct){
   if (principal <= 0 || years <= 0) return 0;
@@ -696,7 +802,7 @@ function annuityPayment(principal, years, ratePct){
 }
 
 /* プラン1つ分の試算。
-   p = {baseYear, nowAge, endAge, pension65, pubStartAge, salary, salaryUntil, other, otherFrom, otherTo, otherDeduction,
+   p = {baseYear, nowAge, endAge, pension65, pubStartAge, [kosei65, pubStartK, sohoshu, spouse:{nowAge,stopAge}, birthYM], salary, salaryUntil, other, otherFrom, otherTo, otherDeduction,
         assets:[{no,isDC,isOfficer,isDisability,total,start,end, recvAge, lump, penStartAge, penYears, rate, desc}]} */
 function simulatePlan(p){
   const yearOf = age => p.baseYear + (age - p.nowAge);
@@ -724,14 +830,16 @@ function simulatePlan(p){
   const lumpRes = payments.length ? calculateAll(payments) : { events:[], totals:{income:0,tax:0,net:0}, warnings:[] };
   const evByYear = new Map(lumpRes.events.map(e => [e.year, e]));
   // --- 年ごとの計算 ---
-  const pubAmt = publicPensionAt(p.pension65, p.pubStartAge);
+  const sched = pubSchedule(p);
+  const pubAmt = sched.amt;
   let firstAge = p.nowAge;
   for (const a of p.assets) firstAge = Math.min(firstAge, a.recvAge);
   const rows = [];
   let prevA = null, prevB = null;
   for (let age = firstAge; age <= p.endAge; age++){
     const year = yearOf(age);
-    const pub = (pubAmt > 0 && age >= p.pubStartAge) ? pubAmt : 0;
+    const pp = sched.at(age);
+    const pub = pp.total;
     let corp = 0;
     for (const s of streams) if (age >= s.from && age <= s.to) corp += s.amount;
     const salary = (p.salary > 0 && age <= p.salaryUntil) ? p.salary : 0;
@@ -767,7 +875,7 @@ function simulatePlan(p){
       s.tax = (s.tax || 0) + sumTax(tx) - sumTax(wo);
       s.paid = (s.paid || 0) + s.amount;
     }
-    rows.push({ year, age, pub, corp, salary, other, lump, lumpTax,
+    rows.push({ year, age, pub, pubKakyu: pp.kakyu, pubStop: pp.stop, corp, salary, other, lump, lumpTax,
       incomeTax:tx.incomeTax, residentTax:tx.residentTax, addTax, addTaxPen, addTaxLump,
       si: siA.total, siAdd: siA.total - siB.total, siParts: siA,
       net: pub + corp + salary + other + lump - lumpTax - tx.incomeTax - tx.residentTax - siA.total, tx });
@@ -776,6 +884,7 @@ function simulatePlan(p){
   const t = {
     lump: sum("lump"), corp: sum("corp"), lumpTax: sum("lumpTax"), addTax: sum("addTax"),
     addTaxPen: sum("addTaxPen"), addTaxLump: sum("addTaxLump"), si: sum("si"), siAdd: sum("siAdd"),
+    pubKakyu: sum("pubKakyu"), pubStop: sum("pubStop"),
     incomeTax: sum("incomeTax"), residentTax: sum("residentTax"), pub: sum("pub"), salary: sum("salary"), other: sum("other"), net: sum("net")
   };
   t.gain = p.assets.reduce((s,a) => s + (a._gain || 0), 0);   // 年金受取中（開始前の据置期間を含む）の運用で増える分
@@ -787,8 +896,14 @@ function simulatePlan(p){
   t.allTax = t.lumpTax + t.incomeTax + t.residentTax;
   // 試算期間より後まで続く年金（終了年齢で打ち切られた分）
   t.cutoff = streams.some(s => s.to > p.endAge);
+  // 退職金・DCごとの「増える税」は、合計（年金受取で増える税）と合うように按分する
+  // （社会保険料控除の違い・複数の年金が重なる年の影響で、単純な差の合計は全体と一致しないため）
+  { const raw = streams.reduce((x,s) => x + (s.tax || 0), 0);
+    if (raw > 0){ let rest = t.addTaxPen; const live = streams.filter(s => s.tax > 0);
+      live.forEach((s,i) => { const v = i === live.length-1 ? rest : Math.round(s.tax * t.addTaxPen / raw); s.tax = v; rest -= v; }); } }
   for (const a of p.assets){ const s = streams.find(x => x.no === a.no); a._penTax = s ? (s.tax || 0) : 0; a._penPaid = s ? (s.paid || 0) : 0; }
-  return { rows, totals:t, lumpRes, streams, pubAmt, yearOf, ageOf };
+  t.pubDetail = sched.detail;
+  return { rows, totals:t, lumpRes, streams, pubAmt, sched, yearOf, ageOf };
 }
 
 /* 「控除の枠まで」：各退職金の一時金額を、税金がかからない上限（重複調整後の退職所得控除額）に合わせる。
@@ -1130,6 +1245,10 @@ function planPanel(p){
             <label>受け取り始める年齢</label>
             <input type="number" class="agebox" id="p${p}_pub" min="60" max="75" step="1" inputmode="numeric" value="65" oninput="refreshPlan(${p})">
           </div>
+          <div class="field narrow wide detailOnly">
+            <label>厚生年金だけ別の年齢にする場合</label>
+            <input type="number" class="agebox" id="p${p}_pubK" min="60" max="75" step="1" inputmode="numeric" placeholder="空欄＝同じ" oninput="refreshPlan(${p})">
+          </div>
         </div>
         <div class="derived" id="p${p}_pubDerived">－</div>
       </div>
@@ -1153,11 +1272,34 @@ const PLAN_FIELDS = ["recv","lump","penStart","penYears","rate"];
 function copyPlan(p){
   [0,1,2].forEach(i => PLAN_FIELDS.forEach(f => { $(`p${p}_${i}_${f}`).value = $(`p0_${i}_${f}`).value; }));
   $(`p${p}_pub`).value = $("p0_pub").value;
+  $(`p${p}_pubK`).value = $("p0_pubK").value;
   $(`pen${p}`).checked = true;
   togglePlan(p); refreshPlan(p);
 }
 
 /* ----- 入力の読み取り ----- */
+function toggleSpouse(){ $("spBody").classList.toggle("hide", !$("spOn").checked); refreshAll(); }
+// 公的年金まわり（在職老齢年金・加給年金）の入力。詳細入力で厚生年金の額が入っているときだけ有効
+function readPub(errors){
+  const o = { kosei65:0, sohoshu:0, spouse:null, birthYM:null };
+  if (mode !== "detail") return o;
+  o.kosei65 = numVal("kosei65");
+  if (!o.kosei65) return o;
+  if (o.kosei65 > numVal("pension65")) errors.push("公的年金：老齢厚生年金の額が、公的年金の合計額を超えています");
+  o.sohoshu = numVal("sohoshu");
+  const b = $("birth").value;
+  if (b){
+    const dt = addDays(d(b), -1);                 // 65歳に達するのは誕生日の前日
+    o.birthYM = dt.getFullYear()*12 + dt.getMonth();
+  }
+  if ($("spOn").checked){
+    const sa = ageVal("spAge"), st = ageVal("spStop");
+    if (sa === null) errors.push("加給年金：配偶者の年齢を入力してください");
+    else if (st === null || st < 55 || st > 65) errors.push("加給年金：加給年金が終わる配偶者の年齢は55〜65歳で入力してください");
+    else o.spouse = { nowAge: sa, stopAge: st };
+  }
+  return o;
+}
 function synthBirth(nowAge){ return `${BASE_YEAR - nowAge}-07-01`; }
 // 共通部分（本人・収入・退職金の基本）。errors に不足を積む
 function readCommon(errors){
@@ -1173,6 +1315,7 @@ function readCommon(errors){
   c.endAge = ageVal("endAge");
   if (c.endAge === null) errors.push("何歳まで試算するかを入力してください");
   c.pension65 = numVal("pension65");
+  Object.assign(c, readPub(errors));
   c.salary = numVal("salary");
   c.salaryUntil = ageVal("salaryUntil");
   if (c.salary > 0 && c.salaryUntil === null) errors.push("給与収入：何歳の年まで働くかを入力してください");
@@ -1221,6 +1364,15 @@ function readPlan(c, p, errors, needPension){
   if (c.pension65 > 0 && (plan.pubStartAge === null || plan.pubStartAge < 60 || plan.pubStartAge > 75))
     errors.push(`${PLAN[p]}：公的年金を受け取り始める年齢は60〜75歳で入力してください`);
   if (plan.pubStartAge === null) plan.pubStartAge = 65;
+  plan.pubStartK = null;
+  if (c.kosei65 > 0){
+    const k = ageVal(`p${p}_pubK`);
+    if (k !== null){
+      if (k < 60 || k > 75) errors.push(`${PLAN[p]}：厚生年金を受け取り始める年齢は60〜75歳で入力してください`);
+      else if ((k < 65 || plan.pubStartAge < 65) && k !== plan.pubStartAge) errors.push(`${PLAN[p]}：繰上げ（65歳より前）は基礎年金と厚生年金を同時に行う決まりです。年齢をそろえてください`);
+      else plan.pubStartK = k;
+    }
+  }
   plan.assets = c.assets.map(a0 => {
     const a = { ...a0 }, k = `p${p}_${a.i}`, name = `${PLAN[p]}・退職金・DC ${NUM[a.i]}`;
     a.recvAge = ageVal(`${k}_recv`);
@@ -1256,7 +1408,27 @@ function refreshAll(){
     }
     box.innerHTML = text;
   }
+  refreshZai();
   [0,1,2].forEach(refreshPlan);
+}
+// 在職老齢年金の計算の途中経過（月額）を入力欄の下に出す。月額と年額の入れ間違いに気づけるように
+function refreshZai(){
+  const box = $("zaiDerived"), k = numVal("kosei65");
+  box.classList.toggle("hide", !k);
+  if (!k) return;
+  const bm = k / 12, sal = numVal("salary"), so = numVal("sohoshu") || sal / 12;
+  const R = v => YEN(Math.round(v));
+  let t = `厚生年金（65歳から受け取る場合）：年額 ${YEN(k)} ＝ <b>月額 約${R(bm)}</b>`;
+  if (k > numVal("pension65")) t += `<span class="sub" style="color:#b3261e; font-weight:bold;">⚠ 公的年金の合計額を超えています</span>`;
+  if (bm < 20000) t += `<span class="sub" style="color:#b3261e; font-weight:bold;">⚠ 月額がかなり小さい数字です。月額を入れていませんか？　この欄は年額（月額×12）で入れてください</span>`;
+  if (!sal) t += `<span class="sub">給与収入が未入力なので、在職老齢年金による支給停止はありません</span>`;
+  else {
+    const sum = bm + so, stop = Math.min(bm, Math.max(0, (sum - ZAI.stopBase) / 2));
+    t += `<span class="sub">厚生年金の月額 ${R(bm)} ＋ 給与の月額 ${R(so)} ＝ ${R(sum)}（基準は月${YEN(ZAI.stopBase)}）</span>`;
+    t += stop <= 0 ? `<span class="sub">基準を超えないので、働いている間も支給停止はありません</span>`
+       : `<span class="sub" style="color:#b3261e; font-weight:bold;">基準を ${R(sum - ZAI.stopBase)} 超える → その半分の 月${R(stop)}（年 約${R(stop*12)}）が支給停止${stop >= bm ? "（厚生年金の全額）" : `・受け取れる厚生年金は 月${R(bm - stop)}`}</span>`;
+  }
+  box.innerHTML = t;
 }
 function refreshPlan(p){
   for (let i=0;i<3;i++){
@@ -1288,13 +1460,42 @@ function refreshPlan(p){
   }
   const p65 = numVal("pension65"), ps = ageVal(`p${p}_pub`);
   const pb = $(`p${p}_pubDerived`);
+  const pu = readPub([]);
   if (!p65) pb.innerHTML = "公的年金の年額が未入力です（受け取らない前提で計算します）";
   else if (ps === null || ps < 60 || ps > 75) pb.innerHTML = "60〜75歳で入力してください";
-  else {
+  else if (!pu.kosei65){
     const amt = publicPensionAt(p65, ps);
     const pct = Math.round(amt / p65 * 1000) / 10;
     pb.innerHTML = `年額 ${YEN(amt)}<span class="sub">${ps===65 ? "65歳から（増減なし）" : (ps<65 ? `繰上げ：65歳時の${pct}％` : `繰下げ：65歳時の${pct}％`)}</span>`;
+  } else {
+    const kRaw = ageVal(`p${p}_pubK`);
+    const nowAge = $("birth").value ? BASE_YEAR - Number($("birth").value.slice(0,4)) : null;
+    if (nowAge === null) pb.innerHTML = "生年月日を入力すると、在職老齢年金・加給年金の見込みを表示します";
+    else if (kRaw !== null && (kRaw < 60 || kRaw > 75)) pb.innerHTML = "厚生年金の開始年齢は60〜75歳で入力してください";
+    else if (kRaw !== null && (kRaw < 65 || ps < 65) && kRaw !== ps) pb.innerHTML = "繰上げ（65歳より前）は基礎年金と厚生年金を同時に行う決まりです。年齢をそろえてください";
+    else pb.innerHTML = pubSummary(pubSchedule({ baseYear:BASE_YEAR, nowAge, pension65:p65, pubStartAge:ps, pubStartK:kRaw,
+      salary:numVal("salary"), salaryUntil:ageVal("salaryUntil") === null ? -1 : ageVal("salaryUntil"), ...pu }), ageVal("endAge") || 90).map((t,i) => i ? `<span class="sub">${t}</span>` : t).join("");
   }
+}
+// 公的年金の見込みを文章にする（先頭が見出し、以降は補足行）
+function pubSummary(sc, endAge){
+  const out = [`基礎年金 ${sc.sB}歳から 年額${YEN(sc.kisoAmt)} ／ 厚生年金 ${sc.sK}歳から 年額${YEN(sc.baseK + sc.incK)}`];
+  if (sc.incK > 0) out.push(`厚生年金の繰下げで増える額 年${YEN(sc.incK)}（65歳時の額 ${YEN(sc.kosei65)} に対して）`);
+  // 在職による支給停止・加給年金の年齢の範囲
+  const span = (f) => { const g = []; let cur = null;
+    for (let a = 60; a <= Math.max(endAge, 75); a++){ const v = f(sc.at(a));
+      if (v > 0 && cur && cur.v === v && cur.to === a-1) cur.to = a; else if (v > 0){ cur = { from:a, to:a, v }; g.push(cur); } }
+    return g; };
+  const stops = span(x => x.stop), kk = span(x => x.kakyu);
+  if (stops.length) out.push(`<b style="color:#b3261e;">在職老齢年金：</b>` + stops.map(g => `${g.from}歳${g.to>g.from?`〜${g.to}歳`:""}は厚生年金のうち年${YEN(g.v)}が支給停止${g.v >= sc.baseK ? "（全額停止）" : ""}`).join("、") + `（給与の月額 ${YEN(Math.round(sc.soho))}で計算）`);
+  else if (!(sc.incFull > sc.incK)) out.push(`在職老齢年金による支給停止はありません`);
+  if (sc.incFull > sc.incK) out.push(`<b style="color:#b3261e;">在職老齢年金：</b>繰下げ待機中に働いている間は、支給停止になるはずだった分が増額されません（繰下げで増える額が年${YEN(sc.incFull - sc.incK)}少なくなります）`);
+  if (sc.kakyuAmt){
+    if (kk.length) out.push(`<b style="color:var(--ok);">加給年金：</b>` + kk.map(g => `${g.from}歳${g.to>g.from?`〜${g.to}歳`:""}に年${YEN(g.v)}`).join("、") + `（合計 ${YEN(kk.reduce((t,g)=>t+g.v*(g.to-g.from+1),0))}）`);
+    else out.push(`加給年金：付く年がありません（配偶者の年齢・厚生年金の開始年齢・在職による全額停止をご確認ください）`);
+    if (sc.lostKakyu > 0) out.push(`<b style="color:#b3261e;">⚠ 厚生年金の繰下げ待機中は加給年金が出ません（受け取れなくなる額 ${YEN(sc.lostKakyu)}）。基礎年金だけ繰下げて厚生年金は65歳から受け取ると、加給年金は受け取れます。</b>`);
+  }
+  return out;
 }
 function setLump(p, i, how){
   const k = `p${p}_${i}`, total = numVal(`total${i}`);
@@ -1360,6 +1561,7 @@ function setMode(m){
 
 /* ----- 計算と表示 ----- */
 function run(){
+  storeInputs();
   const out = $("output");
   const errors = [];
   const c = readCommon(errors);
@@ -1413,6 +1615,7 @@ function renderCompare(plans){
       ${siOn ? row("税と社会保険料の合計", t => t.assetBurden, "key") : ""}
       ${row(siOn ? "退職金・DCの手取り合計（税・社会保険料を引いた後）" : "退職金・DCの手取り合計", t => t.assetNet, "key", true)}
       ${row("（参考）試算期間の税の総額", t => t.allTax, "sub")}
+      ${plans.some(pl => pl.res.totals.pubDetail) ? row("（参考）公的年金の受取額の合計", t => t.pub, "sub") + row("　うち加給年金", t => t.pubKakyu, "sub") + row("　在職老齢年金で支給停止になる額", t => t.pubStop, "sub") : ""}
     </table></div>
     <p class="note" style="margin:8px 0 0;">「退職金・DCにかかる税」は、退職金・DCが無かった場合との差額です。「年金受取で増える税」は、DC・企業年金を年金で受け取ることで、公的年金や給与と合算されて増える所得税・住民税の合計です。一時金を受け取った年は合計所得金額が増えて基礎控除などが減ることがあり、その分は別の行に分けています。（参考）の総額は公的年金・給与などにかかる税も含みます。${multi ? "◎は手取り合計が最も多いプランです。" : ""}${siOn ? `「年金受取で増える社会保険料」は、国民健康保険料・後期高齢者医療保険料・介護保険料が、DC・企業年金の年金が無い場合に比べて増える分です（${esc(plans[0].input.si.name)}の料率による概算）。` : "社会保険料への影響は含みません（「社会保険料」の欄で都道府県を選ぶと含めます）。"}</p>
   </div>${warn}`;
@@ -1427,7 +1630,10 @@ function renderPlan(pl){
     if (rest > 0) parts.push(`${a.penStartAge}歳から${a.penYears}年間の年金 年額${YEN(a._pmt)}${a.rate ? `（利回り${a.rate}％・運用で増える分 ${YEN(a._gain)}）` : ""}`);
     const penTax = rest > 0 ? `<br><b style="color:#b3261e;">この年金の受取で増える税：${YEN(a._penTax)}</b>（年金受取額 ${YEN(a._penPaid)} に対して ${a._penPaid ? Math.round(a._penTax/a._penPaid*1000)/10 : 0}％${a.penYears ? `・1年あたり約${YEN(Math.round(a._penTax/a.penYears))}` : ""}）` : "";
     return `<li>退職金・DC ${NUM[a.i]}（${a.isDC?"DC":"DC以外"}・総額${YEN(a.total)}）：${parts.join(" ＋ ")}${penTax}</li>`;
-  }).join("") + (r.pubAmt ? `<li>公的年金：${inp.pubStartAge}歳から 年額${YEN(r.pubAmt)}</li>` : "");
+  }).join("") + (r.pubAmt ? (r.sched.detail
+        ? `<li>公的年金：${pubSummary(r.sched, inp.endAge).join("<br>")}</li>`
+        : `<li>公的年金：${inp.pubStartAge}歳から 年額${YEN(r.pubAmt)}</li>`) : "");
+  const pd = t.pubDetail;
   // 一時金の内訳
   let lumpHtml = "";
   for (const w of r.lumpRes.warnings) lumpHtml += `<div class="warn">⚠ ${w}</div>`;
@@ -1448,7 +1654,7 @@ function renderPlan(pl){
   const n = v => v ? v.toLocaleString("ja-JP") : "－";
   const body = r.rows.map(x => `<tr>
     <td class="c">${x.age}歳</td><td class="c">${x.year}</td>
-    <td>${n(x.pub)}</td><td>${n(x.corp)}</td><td>${n(x.salary + x.other)}</td><td>${n(x.lump)}</td>
+    <td>${n(x.pub)}</td>${pd ? `<td>${n(x.pubKakyu)}</td><td class="tax">${n(x.pubStop)}</td>` : ""}<td>${n(x.corp)}</td><td>${n(x.salary + x.other)}</td><td>${n(x.lump)}</td>
     <td class="tax">${n(x.lumpTax)}</td><td class="tax">${n(x.incomeTax)}</td><td class="tax">${n(x.residentTax)}</td>
     <td class="tax" style="background:#fff5f4; font-weight:bold;">${n(x.addTaxPen)}</td>
     ${t.siOn ? `<td class="tax">${n(x.si)}</td><td class="tax" style="background:#fff5f4; font-weight:bold;">${n(x.siAdd)}</td>` : ""}
@@ -1470,13 +1676,13 @@ function renderPlan(pl){
     </div>
     <details${pl.first ? " open" : ""}><summary>年ごとの収入と税金（${r.rows[0].age}歳〜${r.rows[r.rows.length-1].age}歳）</summary>
       <div class="scroll"><table class="year">
-        <tr><th>年齢</th><th>西暦</th><th>公的年金</th><th>DC・企業年金</th><th>給与など</th><th>一時金</th>
+        <tr><th>年齢</th><th>西暦</th><th>公的年金</th>${pd ? "<th>うち<br>加給年金</th><th>在職で<br>止まる額</th>" : ""}<th>DC・企業年金</th><th>給与など</th><th>一時金</th>
             <th>一時金の税</th><th>所得税</th><th>住民税</th><th>うち年金受取で<br>増える税</th>${t.siOn ? "<th>社会保険料</th><th>うち年金受取で<br>増える保険料</th>" : ""}<th>${t.siOn ? "税・保険料<br>差引後" : "税引後"}</th></tr>
         ${body}
-        <tr class="sum"><td class="c" colspan="2">合計</td><td>${n(t.pub)}</td><td>${n(t.corp)}</td><td>${n(t.salary + t.other)}</td><td>${n(t.lump)}</td>
+        <tr class="sum"><td class="c" colspan="2">合計</td><td>${n(t.pub)}</td>${pd ? `<td>${n(t.pubKakyu)}</td><td class="tax">${n(t.pubStop)}</td>` : ""}<td>${n(t.corp)}</td><td>${n(t.salary + t.other)}</td><td>${n(t.lump)}</td>
             <td class="tax">${n(t.lumpTax)}</td><td class="tax">${n(t.incomeTax)}</td><td class="tax">${n(t.residentTax)}</td><td class="tax" style="background:#fff5f4;">${n(t.addTaxPen)}</td>${t.siOn ? `<td class="tax">${n(t.si)}</td><td class="tax" style="background:#fff5f4;">${n(t.siAdd)}</td>` : ""}<td>${n(t.net)}</td></tr>
       </table></div>
-      <p class="note">単位：円。所得税・住民税は、公的年金・給与などを含むその年全体の税額です。「うち年金受取で増える税」は、そのうちDC・企業年金を年金で受け取ったことで増えた分（DC・企業年金が無い場合との差）です。${t.siOn ? "社会保険料は国民健康保険料（74歳までの働いていない年）・後期高齢者医療保険料（75歳から）・介護保険料（65歳から）の合計で、前年の所得で決まるため、年金を受け取った翌年の行に影響が出ます。働いている年の会社の健康保険料・厚生年金保険料は入っていません。" : ""}</p>
+      <p class="note">単位：円。${pd ? "「公的年金」は在職老齢年金で止まる分を引き、加給年金を足した後の額です（「在職で止まる額」は公的年金の列には入っていません）。" : ""}所得税・住民税は、公的年金・給与などを含むその年全体の税額です。「うち年金受取で増える税」は、そのうちDC・企業年金を年金で受け取ったことで増えた分（DC・企業年金が無い場合との差）です。${t.siOn ? "社会保険料は国民健康保険料（74歳までの働いていない年）・後期高齢者医療保険料（75歳から）・介護保険料（65歳から）の合計で、前年の所得で決まるため、年金を受け取った翌年の行に影響が出ます。働いている年の会社の健康保険料・厚生年金保険料は入っていません。" : ""}</p>
     </details>
     <details><summary>一時金の計算の内訳</summary>${lumpHtml}</details>
     <details><summary>一時金の割合を変えた場合の比較（10％刻み）</summary>${renderSweeps(pl)}</details>
@@ -1515,17 +1721,88 @@ function renderSweeps(pl){
   }).join("") + `<p class="note">単位：円。ほかの退職金・DCと、受取年齢・受取年数・利回りは今のプランの設定のまま、この退職金の一時金の額だけを変えています。税・手取りは退職金・DC全体の合計です。◎はこの表の中で手取りが最も多い行、色付きの「現在」は今の設定です。</p>`;
 }
 
+/* ----- チェック用データの書き出し（入力した値と、画面に出ている結果の全文） ----- */
+function collectInputs(){
+  const inputs = {};
+  document.querySelectorAll("main input, main select").forEach(e => {
+    if (!e.id) return;
+    inputs[e.id] = (e.type === "checkbox" || e.type === "radio") ? e.checked : e.value;
+  });
+  return inputs;
+}
+/* ----- 入力の自動保存（この端末のブラウザの中だけ。画面を開き直しても入力が残る） ----- */
+const STORE_KEY = "moraikata-inputs";
+let storeTimer = null, restoring = false;
+function storeInputs(){
+  if (restoring) return;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(collectInputs())); } catch(e){}
+}
+function storeSoon(){ clearTimeout(storeTimer); storeTimer = setTimeout(storeInputs, 400); }
+function applyInputs(inputs){
+  // チェック・選択を先に（欄の出し入れがあるため）、そのあと数字など
+  for (const pass of [0,1]) for (const [id,v] of Object.entries(inputs)){
+    const e = $(id); if (!e || id === "pref") continue;
+    const first = (typeof v === "boolean") || e.tagName === "SELECT";
+    if (first !== (pass === 0)) continue;
+    if (typeof v === "boolean") e.checked = v; else e.value = v;
+    if (first && e.onchange) e.onchange();
+  }
+  if ("pref" in inputs && [...$("pref").options].some(o => o.value === inputs.pref)){
+    $("pref").value = inputs.pref; onPref();
+    for (const [id,v] of Object.entries(inputs)) if (id.startsWith("si_") && $(id)) $(id).value = v;   // 書き換えた料率
+  }
+}
+function restoreInputs(){
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch(e){}
+  if (!saved) return;
+  restoring = true;
+  try { applyInputs(saved); refreshSi(); refreshAll(); } catch(e){}
+  restoring = false;
+}
+function clearInputs(){
+  if (!confirm("入力した内容をすべて消して、最初の状態に戻します。よろしいですか？")) return;
+  try { localStorage.removeItem(STORE_KEY); } catch(e){}
+  restoring = true;            // 消した直後に保存し直さないように
+  location.reload();
+}
+function saveCheck(){
+  const inputs = collectInputs();
+  const out = $("output");
+  const ds = [...out.querySelectorAll("details")], was = ds.map(x => x.open);
+  ds.forEach(x => x.open = true);                       // たたんである表も書き出す
+  const text = out.innerText;
+  ds.forEach((x,i) => x.open = was[i]);
+  const now = new Date(), z = n => String(n).padStart(2,"0");
+  const stamp = `${now.getFullYear()}${z(now.getMonth()+1)}${z(now.getDate())}_${z(now.getHours())}${z(now.getMinutes())}${z(now.getSeconds())}`;
+  const data = { app:"退職金 もらい方診断", saved:stamp, mode, baseYear:BASE_YEAR, inputs, output:text };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `moraikata_check_${stamp}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $("saveMsg").innerHTML = `「ダウンロード」フォルダに <b>${a.download}</b> を書き出しました。ブラウザに「保存しますか」「保持しますか」と出た場合は、保存（保持）を押してください。${text.trim() ? "" : "<br>※まだ計算していないので、入力だけを書き出しました。「計算する」を押してから保存すると、結果も一緒に書き出せます。"}`;
+  $("saveMsg").classList.remove("hide");
+}
+
 /* ----- 初期化 ----- */
 $("birthRow").innerHTML = dateField("birth", "lblBirth", "生年月日", "昭和", "birthfield");
 $("assetInputs").innerHTML = [0,1,2].map(assetBlock).join("");
 $("planPanels").innerHTML = [0,1,2].map(planPanel).join("");
 initPref();
 $("lblNowAge").textContent = `今年（${BASE_YEAR}年）末時点の年齢`;
+$("lblSpAge").textContent = `配偶者の今年（${BASE_YEAR}年）末時点の年齢`;
 [1,2].forEach(p => $(`pbody${p}`).classList.add("hide"));
 showPlan(0);
 let savedMode = "simple";
 try { savedMode = localStorage.getItem("uketori-mode") || "simple"; } catch(e){}
 setMode(savedMode);
+restoreInputs();
+document.querySelector("main").addEventListener("input", storeSoon);
+document.querySelector("main").addEventListener("change", storeSoon);
+document.querySelector("main").addEventListener("click", storeSoon);      // 「全額を一時金」などのボタンで変わる欄も拾う
+window.addEventListener("pagehide", storeInputs);
 </script>
 </body>
 </html>
