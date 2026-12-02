@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>退職金 もらい方診断</title>
+<meta name="description" content="退職金・DCを一時金・年金・組み合わせで受け取ったときの税と社会保険料を試算し、手取りの多い受け取り方を探します。">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5a3e9b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="もらい方診断">
+<style>
+  :root{
+    --blue:#5a3e9b; --blue-dark:#432c78; --blue-pale:#f0ecf9;
+    --border:#d3cbe6; --text:#1f2d3d; --muted:#5b6b7c;
+    --warn-bg:#fff7e6; --warn-border:#e0a800;
+    --ok:#0d7a3f;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    margin:0; background:#f4f7fa; color:var(--text); line-height:1.6;}
+  header{background:var(--blue); color:#fff; padding:14px 20px;}
+  header h1{margin:0; font-size:1.25rem;}
+  header p{margin:4px 0 0; font-size:.8rem; opacity:.9;}
+  main{max-width:960px; margin:0 auto; padding:16px;}
+  .card{background:#fff; border:1px solid var(--border); border-radius:10px;
+    padding:16px; margin-bottom:16px;}
+  .card h2{margin:0 0 10px; font-size:1.05rem; color:var(--blue-dark);
+    border-left:4px solid var(--blue); padding-left:8px;}
+  .card.disabled .body{display:none;}
+  .row{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px;}
+  .field{display:flex; flex-direction:column; min-width:150px; flex:1;}
+  .field label{font-size:.78rem; color:var(--muted); margin-bottom:2px;}
+  .field input,.field select{padding:8px; border:1px solid var(--border);
+    border-radius:6px; font-size:1rem; background:#fff;}
+  .field input:focus,.field select:focus{outline:2px solid var(--blue); border-color:var(--blue);}
+  .check{display:flex; align-items:center; gap:6px; font-size:.88rem; margin:4px 0;}
+  .check input{width:18px; height:18px;}
+  .toggle{display:flex; align-items:center; gap:8px; font-size:.95rem; font-weight:bold;}
+  .toggle input{width:20px; height:20px;}
+  .note{font-size:.78rem; color:var(--muted);}
+  .tabs{display:flex; gap:6px; background:#fff; border:1px solid var(--border);
+    border-radius:10px; padding:6px; margin-bottom:16px;}
+  .tabs button{flex:1; padding:11px 8px; font-size:1rem; font-weight:bold; cursor:pointer;
+    border:none; border-radius:8px; background:transparent; color:var(--muted); font-family:inherit;}
+  .tabs button.active{background:var(--blue); color:#fff;}
+  .tabs button .sub{display:block; font-size:.7rem; font-weight:normal; opacity:.85;}
+  .derived{background:var(--blue-pale); border:1px solid var(--border); border-radius:8px;
+    padding:8px 12px; margin:4px 0 8px; font-size:.9rem; color:var(--blue-dark); font-weight:bold;}
+  .derived .sub{display:block; font-size:.78rem; font-weight:normal; color:var(--muted);}
+  .ruleNote{background:var(--blue-pale); border:1px solid var(--border); border-radius:10px;
+    padding:10px 14px; margin-bottom:16px; font-size:.82rem; color:var(--text);}
+  .ruleNote b{color:var(--blue-dark);}
+  .field input.agebox{font-size:1.05rem; font-weight:bold; text-align:center;}
+  input::placeholder{color:#a3b0bd; font-weight:normal; opacity:1;}
+  input::-webkit-input-placeholder{color:#a3b0bd; font-weight:normal;}
+  .field.hasdate{min-width:228px;}
+  .field.birthfield{max-width:300px;}
+  .seireki{display:flex; align-items:center; gap:4px;}
+  .seireki input{flex:1; min-width:0; padding:5px 8px; font-size:.98rem;}
+  .wareki{display:flex; align-items:center; flex-wrap:wrap; gap:2px; margin-top:5px;}
+  .tag{font-size:.66rem; color:var(--muted); background:#eef3f8; border:1px solid var(--border);
+    border-radius:4px; padding:2px 3px; flex:none;}
+  .wareki .unit{font-size:.7rem; color:var(--muted); flex:none; margin:0 1px 0 0;}
+  .wareki select{padding:4px 0; border:1px solid var(--border); border-radius:5px;
+    font-size:.78rem; background:#fff; color:var(--text); flex:none;}
+  .wareki input{width:2.3em; padding:4px 0; border:1px solid var(--border); border-radius:5px;
+    font-size:.85rem; font-weight:bold; text-align:center; color:var(--text); background:#fff; flex:none;}
+  .wareki input::-webkit-outer-spin-button,.wareki input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+  .wareki input{-moz-appearance:textfield;}
+  .wareki.bad input,.wareki.bad select{border-color:#d9534f; background:#fdecec;}
+  .wareki.bad .tag{color:#a02622; border-color:#d9534f;}
+  button.calc{display:block; width:100%; padding:14px; font-size:1.15rem; font-weight:bold;
+    color:#fff; background:var(--blue); border:none; border-radius:10px; cursor:pointer;}
+  button.calc:hover{background:var(--blue-dark);}
+  .error{background:#fdecec; border:1px solid #d9534f; color:#a02622;
+    padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:.9rem;}
+  .warn{background:var(--warn-bg); border:1px solid var(--warn-border);
+    padding:8px 12px; border-radius:8px; margin:8px 0; font-size:.85rem;}
+  table.result{width:100%; border-collapse:collapse; font-size:.9rem; margin-top:8px;}
+  table.result th,table.result td{border:1px solid var(--border); padding:6px 8px;}
+  table.result th{background:var(--blue-pale); text-align:left; width:46%; font-weight:normal;}
+  table.result td{text-align:right; font-variant-numeric:tabular-nums;}
+  table.result td.left{text-align:left;}
+  .amount-big{font-size:1.1rem; font-weight:bold;}
+  .total-box{background:var(--blue-pale); border:2px solid var(--blue); border-radius:10px;
+    padding:14px 16px; margin-bottom:16px;}
+  .total-box h2{margin:0 0 8px; font-size:1.1rem; color:var(--blue-dark); border:none; padding:0;}
+  .total-grid{display:flex; flex-wrap:wrap; gap:16px;}
+  .total-item{flex:1; min-width:160px; background:#fff; border-radius:8px; padding:10px 12px;
+    border:1px solid var(--border);}
+  .total-item .lbl{font-size:.78rem; color:var(--muted);}
+  .total-item .val{font-size:1.25rem; font-weight:bold;}
+  .total-item.tax .val{color:#b3261e;}
+  .total-item.net .val{color:var(--ok);}
+  .detail{font-size:.82rem; color:var(--muted); background:#f7fafc;
+    border:1px dashed var(--border); border-radius:8px; padding:8px 12px; margin-top:8px;}
+  .detail ul{margin:4px 0; padding-left:18px;}
+  footer{max-width:960px; margin:0 auto; padding:8px 16px 40px; font-size:.75rem; color:var(--muted);}
+  footer ul{padding-left:18px;}
+  @media (max-width:600px){ .field{min-width:120px;}
+    .tabs button{padding:10px 2px; font-size:.86rem;} .tabs button .sub{font-size:.64rem;} }
+  /* ===== 退職金 もらい方診断 追加分 ===== */
+  .ruleNote{background:var(--blue-pale); border:1px solid var(--border); border-radius:10px;
+    padding:10px 14px; margin-bottom:16px; font-size:.82rem; color:var(--text);}
+  .ruleNote b{color:var(--blue-dark);}
+  .subtabs{display:flex; gap:6px; margin:0 0 12px;}
+  .subtabs button{flex:1; padding:9px 6px; font-size:.95rem; font-weight:bold; cursor:pointer; font-family:inherit;
+    border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--muted);}
+  .subtabs button.active{background:var(--blue-pale); color:var(--blue-dark); border-color:var(--blue);}
+  .subtabs button.off{opacity:.55;}
+  .assetPlan{border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:10px; background:#fcfbfe;}
+  .assetPlan h3{margin:0 0 8px; font-size:.95rem; color:var(--blue-dark);}
+  .btnrow{display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px;}
+  .btnrow button, button.mini{padding:6px 10px; font-size:.82rem; font-family:inherit; cursor:pointer;
+    border:1px solid var(--blue); border-radius:6px; background:#fff; color:var(--blue-dark);}
+  .btnrow button:hover, button.mini:hover{background:var(--blue-pale);}
+  .field.narrow{min-width:110px; max-width:170px;}
+  .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  table.year{border-collapse:collapse; font-size:.78rem; white-space:nowrap; min-width:100%;}
+  table.year th,table.year td{border:1px solid var(--border); padding:4px 7px; text-align:right; font-variant-numeric:tabular-nums;}
+  table.year th{background:var(--blue-pale); font-weight:normal; text-align:center; position:sticky; top:0;}
+  table.year td.c{text-align:center;}
+  table.year tr.sum td{font-weight:bold; background:#f7f5fc;}
+  table.year td.tax{color:#b3261e;}
+  table.cmp{width:100%; border-collapse:collapse; font-size:.9rem;}
+  table.cmp th,table.cmp td{border:1px solid var(--border); padding:6px 8px; text-align:right; font-variant-numeric:tabular-nums;}
+  table.cmp th{background:var(--blue-pale); font-weight:normal;}
+  table.cmp th.l, table.cmp td.l{text-align:left;}
+  table.cmp tr.key td{font-weight:bold; font-size:1rem;}
+  table.cmp td.best{background:#e8f6ec; color:var(--ok);}
+  table.cmp td.sub{color:var(--muted); font-size:.82rem;}
+  details{margin-top:10px;}
+  details summary{cursor:pointer; color:var(--blue-dark); font-weight:bold; font-size:.9rem; padding:4px 0;}
+  .row:not(:has(.hasdate)){align-items:flex-end;}
+  .field.narrow.wide{max-width:230px; min-width:190px;}
+  .optBox{background:#fffdf3; border:1px solid var(--warn-border); border-radius:8px; padding:10px 12px; margin:8px 0 0; font-size:.88rem;}
+  .optBox b{color:var(--blue-dark);}
+  table.year tr.best td{background:#e8f6ec; font-weight:bold;}
+  table.year tr.cur td{background:#fff7e6;}
+  button.opt{display:block; width:100%; padding:11px; font-size:.98rem; font-weight:bold; font-family:inherit; cursor:pointer;
+    color:var(--blue-dark); background:#fff; border:2px solid var(--blue); border-radius:8px; margin-top:4px;}
+  button.opt:hover{background:var(--blue-pale);}
+  .hide{display:none !important;}
+</style>
+</head>
+<body>
+<header>
+  <h1>退職金 もらい方診断</h1>
+  <p>退職金・DCを「一時金」「年金」「組み合わせ」で受け取ったときの税負担を、公的年金などと合わせて年ごとに試算します（令和8年度税制改正対応）</p>
+</header>
+<main>
+
+  <div class="tabs">
+    <button type="button" id="tabSimple" onclick="setMode('simple')">簡易入力<span class="sub">年齢で入力</span></button>
+    <button type="button" id="tabDetail" onclick="setMode('detail')">詳細入力<span class="sub">年月日・その他の所得も入力</span></button>
+  </div>
+
+  <div class="card">
+    <h2>ご本人</h2>
+    <div class="row">
+      <div class="field narrow wide simpleOnly">
+        <label id="lblNowAge">今年の年末時点の年齢</label>
+        <input type="number" class="agebox" id="nowAge" min="20" max="100" step="1" inputmode="numeric" placeholder="例：58" oninput="refreshAll()">
+      </div>
+      <span class="detailOnly" id="birthRow" style="display:contents;"></span>
+      <div class="field narrow">
+        <label>何歳まで試算するか</label>
+        <input type="number" class="agebox" id="endAge" min="60" max="110" step="1" inputmode="numeric" value="90" oninput="refreshAll()">
+      </div>
+    </div>
+    <p class="note">税金は1月〜12月の1年単位で計算します。年齢は「その年の12月31日時点の年齢」で数えます（公的年金等控除の65歳判定と同じ）。</p>
+  </div>
+
+  <div class="card">
+    <h2>公的年金（老齢基礎年金・老齢厚生年金）</h2>
+    <div class="row">
+      <div class="field">
+        <label>65歳から受け取る場合の年額（円）</label>
+        <input type="text" id="pension65" inputmode="numeric" placeholder="例：1,900,000" onblur="fmtNum(this); refreshAll()">
+      </div>
+    </div>
+    <p class="note">「ねんきん定期便」などの65歳時点の見込額を入れてください。受け取り始める年齢はプランごとに設定でき、繰上げ（1か月あたり0.4％減）・繰下げ（1か月あたり0.7％増）を自動で反映します。受け取らない場合は空欄または0。</p>
+  </div>
+
+  <div class="card">
+    <h2>その他の収入</h2>
+    <div class="row">
+      <div class="field">
+        <label>給与収入（年額・税引前・円）</label>
+        <input type="text" id="salary" inputmode="numeric" placeholder="例：4,000,000（なければ空欄）" onblur="fmtNum(this)">
+      </div>
+      <div class="field narrow">
+        <label>何歳の年まで働くか</label>
+        <input type="number" class="agebox" id="salaryUntil" min="20" max="100" step="1" inputmode="numeric" placeholder="例：64">
+      </div>
+    </div>
+    <div class="detailOnly">
+      <div class="row">
+        <div class="field">
+          <label>その他の所得（年額・経費を引いた後の所得金額・円）</label>
+          <input type="text" id="otherInc" inputmode="numeric" placeholder="事業・不動産・個人年金など" onblur="fmtNum(this)">
+        </div>
+        <div class="field narrow">
+          <label>何歳の年から</label>
+          <input type="number" class="agebox" id="otherFrom" min="20" max="110" step="1" inputmode="numeric" placeholder="例：60">
+        </div>
+        <div class="field narrow">
+          <label>何歳の年まで</label>
+          <input type="number" class="agebox" id="otherTo" min="20" max="110" step="1" inputmode="numeric" placeholder="例：90">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>所得控除の合計（年額・円）※基礎控除は自動で入ります</label>
+          <input type="text" id="otherDed" inputmode="numeric" placeholder="社会保険料控除・配偶者控除・生命保険料控除などの合計" onblur="fmtNum(this)">
+        </div>
+      </div>
+    </div>
+    <p class="note simpleOnly">簡易入力では、所得控除は基礎控除だけで計算します（社会保険料控除や配偶者控除を入れたい場合は「詳細入力」へ）。</p>
+  </div>
+
+  <div class="card">
+    <h2>社会保険料（概算）</h2>
+    <div class="row">
+      <div class="field" style="max-width:320px;">
+        <label>お住まいの都道府県</label>
+        <select id="pref" onchange="onPref()"></select>
+      </div>
+    </div>
+    <div class="derived hide" id="siSummary"></div>
+    <div class="detailOnly hide" id="siRates">
+      <p class="note" style="margin:6px 0;">下の料率は書き換えられます。お住まいの市区町村の料率が分かる場合は入れ替えてください（国保と介護保険は市区町村ごとに違います）。</p>
+      <div id="siRateRows"></div>
+    </div>
+    <p class="note">都道府県を選ぶと、退職後の国民健康保険料・後期高齢者医療保険料・介護保険料を概算し、年金で受け取ることで増える分を計算に含めます。「計算しない」のままなら税金だけで比べます。</p>
+  </div>
+
+  <div id="assetInputs"></div>
+
+  <div class="card">
+    <h2>受取プラン（3つまで比較できます）</h2>
+    <div class="subtabs" id="planTabs"></div>
+    <div id="planPanels"></div>
+  </div>
+
+  <button class="calc" onclick="run()">計算する</button>
+
+  <div id="output" style="margin-top:16px;"></div>
+
+</main>
+<footer>
+  <b>計算ルール（出典：国税庁タックスアンサー No.1199・No.1410・No.1420・No.1600・No.2732・No.2735、財務省「令和8年度税制改正の解説」）</b>
+  <ul>
+    <li><b>一時金</b>：退職所得として分離課税。計算は「退職金受取 税額計算アプリ」と同じ計算部品を使っています（退職所得控除、1/2課税、19年・9年・4年の重複調整、80万円最低保障、同一年合算）。一部だけを一時金で受け取る場合も、勤続年数（DCは拠出期間）は全期間で控除額を計算します。</li>
+    <li><b>年金</b>：DC・企業年金の年金は公的年金と合算し、公的年金等に係る雑所得（総合課税）として計算。公的年金等控除は65歳未満が最低60万円、65歳以上が最低110万円（その年の12月31日時点の年齢で判定）。年金以外の合計所得が1,000万円超で10万円、2,000万円超で20万円控除額が減ります。</li>
+    <li><b>給与と年金の両方がある年</b>：所得金額調整控除（最大10万円）を反映。2027年（令和9年）分以後は、給与所得控除額と公的年金等控除額の合計が280万円を超える部分を公的年金等控除額から減額します（令和8年度改正）。</li>
+    <li><b>基礎控除（所得税）</b>：年ごとに切り替えます。2025年分＝合計所得に応じ58万〜95万円、2026・2027年分＝489万円以下104万円／655万円以下67万円／それ超62万円、2028年分以後＝132万円以下99万円／それ超62万円。合計所得2,350万円超は逓減。<b>退職所得（一時金）は分離課税ですが「合計所得金額」には含まれる</b>ため、大きな一時金を受け取った年は基礎控除や公的年金等控除の区分が変わることがあります（本アプリは反映済み）。</li>
+    <li><b>給与所得控除</b>：最低額は2025年分65万円、2026・2027年分74万円、2028年分以後69万円。</li>
+    <li><b>所得税</b>：課税所得（1,000円未満切捨て）に速算表の税率を掛け、復興特別所得税・防衛特別所得税（合計2.1％、2048年以後は1％）を加算。</li>
+    <li><b>住民税</b>：所得割10％＋均等割5,000円（森林環境税を含む）。基礎控除43万円、調整控除を反映。合計所得45万円以下は非課税として計算（単身・生活保護基準1級地の場合。お住まいの地域や扶養の人数で変わります）。住民税は実際には翌年度に課税されますが、表ではその所得があった年に並べています。</li>
+    <li><b>年金の年額</b>：年金に回す額を、開始年齢から受取年数で均等に取り崩します。運用利回りを入れると、残高がその利回りで増える前提で毎年の受取額を同額にします（年1回・年初に受け取る計算）。0％なら単純に年数で割った額です。年金開始が受取開始年齢より後の場合、その間も同じ利回りで増えるものとします。</li>
+    <li><b>「手取りが最大になる一時金の額を自動で探す」</b>：受取年齢・年金の受取年数・利回りなどは今の設定のまま、各退職金・DCの一時金の額だけを変えて、退職金・DCの手取り合計が最大になる組み合わせを探します（5％刻みの総当たりのあと1万円単位まで絞り込み）。手取りが同じなら一時金が多い方を選びます。</li>
+    <li><b>「年金受取で増える税」</b>：DC・企業年金を年金で受け取ると、公的年金や給与と合算して税額が決まります。その年の税額から「DC・企業年金の年金が無かった場合の税額」を引いた差を、年金受取で増える税として表示します。退職金・DCごとの数字は「その年金だけを外した場合との差」です（複数の年金が重なる年は、合計と一致しないことがあります）。</li>
+    <li><b>「退職金・DCにかかる税」</b>：退職金・DCがまったく無かった場合の税額との差額です。公的年金や給与にもともとかかる税は含めません。プラン同士はこの数字で比べられます。</li>
+  </ul>
+  <b>社会保険料の計算ルール（都道府県を選んだ場合・単身の概算）</b>
+  <ul>
+    <li><b>対象</b>：国民健康保険料（74歳までで給与収入のない年）、後期高齢者医療保険料（75歳から）、介護保険料（65歳から）。給与収入のある年は会社の健康保険に入っているものとみなし、国保は計算しません（会社の健康保険料・厚生年金保険料は年金受取で変わらないため、計算に入れていません）。</li>
+    <li><b>決まり方</b>：保険料は前年の所得で決まるので、年金を受け取った翌年の保険料に反映します。払った保険料は、その年の社会保険料控除として税金の計算に入れています。試算の最初の年は、その年の所得で代用します。</li>
+    <li><b>国民健康保険</b>：所得割＝（総所得金額等−基礎控除43万円）×料率、これに均等割・平等割を加え、区分ごとの限度額で頭打ち。初期値は各都道府県の県庁所在地（東京都は特別区、大阪府・奈良県は府県内統一）の令和8年度の料率で、各市の公式サイトから取りました。子ども・子育て支援金分の均等割は、18歳以上の方1人あたりの額です。<b>国保は市区町村ごとに料率が違います</b>ので、詳細入力で書き換えられます。</li>
+    <li><b>後期高齢者医療</b>：都道府県ごとの均等割額・所得割率（令和8・9年度、厚生労働省 令和8年4月10日公表）。限度額は医療分85万円、子ども・子育て支援金分2.1万円。</li>
+    <li><b>均等割などの軽減</b>：所得が43万円以下で7割（後期高齢の医療分は7.2割）、74万円以下で5割、100万円以下で2割（単身・令和8年度の基準。65歳以上の年金所得は15万円を引いて判定）。</li>
+    <li><b>介護保険</b>：都道府県内の平均基準額（第9期＝令和6〜8年度、厚生労働省公表）に、国の標準13段階の割合（0.285〜2.4）を掛けます。段階の数や割合は市区町村ごとに違います。</li>
+    <li><b>退職金の一時金</b>は、これらの保険料の計算には入りません（分離課税の退職所得のため）。年金で受け取った分だけが保険料を押し上げます。</li>
+  </ul>
+  <p>※本アプリは概算シミュレーションです。社会保険料は、選んだ都道府県の現在の料率が将来も続く前提の概算で、<b>ご家族が同じ国保に入っている場合の均等割、会社の健康保険の任意継続や家族の扶養に入る場合、医療費の自己負担割合（2割・3割）や高額療養費の区分への影響は考慮していません</b>。将来の年は、現在決まっている税制が続く前提で計算しています。DC年金の給付事務手数料、確定給付企業年金の本人拠出分の非課税、公的年金の加給年金・在職老齢年金による支給停止は考慮していません。</p>
+  <p>※公的年金の繰上げ減額率0.4％は昭和37年4月2日以後生まれの方の率です（それより前に生まれた方は0.5％）。</p>
+  <p>※実際の課税は源泉徴収・確定申告で確定します。DCや企業年金で一時金と年金を組み合わせられるかどうか、受取年数の選択肢は、加入しているプランの規約によります。</p>
+</footer>
+
+<script id="calc-core">
+/* ===== 計算コア（DOM非依存） ===== */
+
+const YEN = n => n.toLocaleString("ja-JP") + "円";
+
+function d(str){ // "YYYY-MM-DD" -> Date（ローカル）
+  const [y,m,dd] = str.split("-").map(Number);
+  return new Date(y, m-1, dd);
+}
+function addDays(dt, n){ const r = new Date(dt); r.setDate(r.getDate()+n); return r; }
+function addYears(dt, n){ const r = new Date(dt); r.setFullYear(r.getFullYear()+n); return r; }
+
+// 開始日〜終了日（両端含む）の丸め前経過年数（満年数）と端数有無
+function fullYearsInclusive(start, endInclusive){
+  const endEx = addDays(endInclusive, 1); // 排他端に変換
+  let y = endEx.getFullYear() - start.getFullYear();
+  if (addYears(start, y) > endEx) y--;
+  const hasFraction = addYears(start, y) < endEx;
+  return { years: y, hasFraction };
+}
+function yearsCeil(start, endInclusive){   // 勤続年数（切上げ）
+  const {years, hasFraction} = fullYearsInclusive(start, endInclusive);
+  return Math.max(1, years + (hasFraction ? 1 : 0));
+}
+function yearsFloor(start, endInclusive){  // 重複年数（切捨て）
+  return Math.max(0, fullYearsInclusive(start, endInclusive).years);
+}
+
+// 退職所得控除の基本式（最低80万円あり）
+function deductionByYears(n){
+  if (n <= 0) return 0;
+  return n <= 20 ? Math.max(800000, 400000*n) : 8000000 + 700000*(n-20);
+}
+// 重複分の控除相当額（最低保障なし）
+function deductionEquivalent(n){
+  if (n <= 0) return 0;
+  return n <= 20 ? 400000*n : 8000000 + 700000*(n-20);
+}
+// みなし勤続年数（前の退職金収入が控除に満たない場合）
+function minashiYears(income){
+  const n = income <= 8000000 ? income/400000 : (income-8000000)/700000 + 20;
+  return Math.floor(n);
+}
+
+/* 期間集合ユーティリティ：期間は {s:Date, e:Date}（両端含む） */
+function mergeIntervals(list){
+  const arr = list.filter(x=>x.s<=x.e).slice().sort((a,b)=>a.s-b.s);
+  const out = [];
+  for (const iv of arr){
+    const last = out[out.length-1];
+    if (last && iv.s <= addDays(last.e,1)) { if (iv.e > last.e) last.e = iv.e; }
+    else out.push({s:new Date(iv.s), e:new Date(iv.e)});
+  }
+  return out;
+}
+function intersectSets(setA, setB){
+  const out = [];
+  for (const a of setA) for (const b of setB){
+    const s = a.s > b.s ? a.s : b.s;
+    const e = a.e < b.e ? a.e : b.e;
+    if (s <= e) out.push({s,e});
+  }
+  return mergeIntervals(out);
+}
+function floorYearsOfSet(set){
+  if (set.length === 0) return 0;
+  if (set.length === 1) return yearsFloor(set[0].s, set[0].e);
+  const days = set.reduce((t,iv)=> t + Math.round((iv.e-iv.s)/86400000) + 1, 0);
+  return Math.floor(days / 365.2425);
+}
+function ceilYearsOfSet(set){
+  if (set.length === 0) return 0;
+  if (set.length === 1) return yearsCeil(set[0].s, set[0].e);
+  const days = set.reduce((t,iv)=> t + Math.round((iv.e-iv.s)/86400000) + 1, 0);
+  return Math.max(1, Math.ceil(days / 365.2425));
+}
+
+// 所得税速算表（分離課税・平成27年分以後）＋復興特別所得税2.1%（1円未満切捨て）
+function incomeTaxOn(taxable){
+  let t;
+  if      (taxable <= 1949000)  t = taxable*0.05;
+  else if (taxable <= 3299000)  t = taxable*0.10 -   97500;
+  else if (taxable <= 6949000)  t = taxable*0.20 -  427500;
+  else if (taxable <= 8999000)  t = taxable*0.23 -  636000;
+  else if (taxable <= 17999000) t = taxable*0.33 - 1536000;
+  else if (taxable <= 39999000) t = taxable*0.40 - 2796000;
+  else                          t = taxable*0.45 - 4796000;
+  return Math.floor(t * 1.021);
+}
+function residentTaxOn(taxable){
+  const city = Math.floor(taxable*0.06/100)*100;
+  const pref = Math.floor(taxable*0.04/100)*100;
+  return city + pref;
+}
+
+/*
+ payments: [{no, isDC, isOfficer, isDisability, income, start:"YYYY-MM-DD", end:"YYYY-MM-DD", receive:"YYYY-MM-DD"}]
+ 戻り値: {events:[...], totals:{...}, warnings:[...]}
+ opts（省略可・省略時は従来どおり）
+  opts.yearLabel   : 受取タイミングの表示名を作る関数（既定は "2025年"）。年齢だけの入力では "60歳" を返す
+  opts.newRuleOnly : true なら前のDC一時金を常に「前9年内」で判定（令和7年度改正後の姿に固定）
+*/
+function calculateAll(payments, opts){
+  opts = opts || {};
+  const byAge = !!opts.yearLabel;                 // 年齢表示（かんたん入力）かどうか
+  const YL = opts.yearLabel || (y => `${y}年`);
+  const newRuleOnly = !!opts.newRuleOnly;
+  const warnings = [];
+  const pays = payments.map(p => ({
+    ...p, sd: d(p.start), ed: d(p.end), rd: d(p.receive),
+    rYear: d(p.receive).getFullYear()
+  })).sort((a,b)=> a.rd - b.rd);
+
+  // 受取年ごとにグループ化（同一年＝合算計算）
+  const byYear = new Map();
+  for (const p of pays){
+    if (!byYear.has(p.rYear)) byYear.set(p.rYear, []);
+    byYear.get(p.rYear).push(p);
+  }
+  const events = [];
+  for (const [year, list] of [...byYear.entries()].sort((a,b)=>a[0]-b[0])){
+    const ev = { year, payments: list, notes: [] };
+    ev.income = list.reduce((t,p)=> t + p.income, 0);
+    ev.hasDC = list.some(p=>p.isDC);
+    ev.periodSet = mergeIntervals(list.map(p=>({s:p.sd, e:p.ed})));
+    ev.serviceYears = ceilYearsOfSet(ev.periodSet);
+    if (list.length > 1) ev.notes.push(byAge
+      ? `同じタイミング（${YL(year)}受取）で${list.length}件あるため合算し、勤続期間を通算して計算`
+      : `同一年（${year}年）受取のため${list.length}件を合算し、勤続期間を通算して計算`);
+
+    // 種別判定（1/2課税の適用可否）
+    const officer = list.some(p=>p.isOfficer);
+    if (list.length === 1){
+      const p = list[0];
+      if (p.isOfficer && ev.serviceYears <= 5) ev.kind = "officer";       // 特定役員
+      else if (!p.isOfficer && ev.serviceYears <= 5) ev.kind = "short";   // 短期
+      else ev.kind = "general";
+    } else {
+      ev.kind = "general";
+      if (ev.serviceYears <= 5 || officer){
+        ev.kind = officer && ev.serviceYears<=5 ? "officer" : (ev.serviceYears<=5 ? "short" : "general");
+        warnings.push(`${YL(year)}受取：${byAge?"同じタイミング":"同一年"}に複数の退職金があり勤続5年以下または役員退職金を含みます。混在ケース（国税庁コード2741）は簡易計算のため、実際の税額と異なる場合があります。`);
+      }
+    }
+
+    // ---- 重複調整（前年以前の受取分） ----
+    ev.baseDeduction = deductionByYears(ev.serviceYears);
+    const priorSets = [];
+    for (const pe of events){ // events は年順に構築済み＝すべて過去年
+      for (const pp of pe.payments){
+        const gap = year - pp.rYear;           // 「前年以前n年内」= gap が 1〜n
+        let windowN = 0, rule = "";
+        if (ev.hasDC){
+          windowN = 19; rule = byAge ? "今回分がDC一時金のため前19年内で判定" : "本年分がDC一時金のため前年以前19年内で判定";
+        } else if (pp.isDC){
+          if (newRuleOnly){ windowN = 9; rule = "前のDC一時金は新ルール（令和7年度改正）のため前9年内で判定"; }
+          else if (pp.rYear >= 2026){ windowN = 9; rule = "前のDC一時金が2026年以後受取のため前年以前9年内で判定（令和7年度改正）"; }
+          else { windowN = 4; rule = "前のDC一時金が2025年以前受取のため前年以前4年内で判定（旧法）"; }
+        } else {
+          windowN = 4; rule = byAge ? "前4年内で判定" : "前年以前4年内で判定";
+        }
+        if (gap >= 1 && gap <= windowN){
+          // 前の退職金が控除額を使い切っていなければ「みなし勤続期間」で重複を計算
+          let pSet, minashiNote = "";
+          if (pe.income < pe.deduction){
+            const my = minashiYears(pe.income);
+            if (my <= 0){ ev.notes.push(`${YL(pp.rYear)}受取分：みなし勤続年数0年のため重複調整なし`); continue; }
+            // みなし期間＝勤続期間の初日からみなし勤続年数経過日の前日まで
+            const first = pe.periodSet[0].s;
+            pSet = [{ s:first, e:addDays(addYears(first, my), -1) }];
+            minashiNote = `（前の退職金${YEN(pe.income)}＜控除額${YEN(pe.deduction)}のため、みなし勤続年数${my}年で判定）`;
+          } else {
+            pSet = pe.periodSet;
+          }
+          priorSets.push(...pSet);
+          ev.notes.push(`${YL(pp.rYear)}受取分（${pp.isDC?"DC":"DC以外"}）と重複調整：${rule}${minashiNote}`);
+        } else if (gap >= 1){
+          ev.notes.push(`${YL(pp.rYear)}受取分は${rule.replace("で判定","")}の対象期間外（${gap}年前）→ 調整なし・控除フル適用`);
+        }
+      }
+    }
+    let overlapYears = 0;
+    if (priorSets.length){
+      const overlapSet = intersectSets(ev.periodSet, mergeIntervals(priorSets));
+      overlapYears = floorYearsOfSet(overlapSet);
+      if (overlapYears > 0){
+        ev.notes.push(`勤続期間の重複：${overlapYears}年（1年未満切捨て）→ 控除額を${YEN(deductionEquivalent(overlapYears))}減額`);
+      } else {
+        ev.notes.push("勤続期間の重複が1年未満のため控除減額なし");
+      }
+    }
+    ev.overlapYears = overlapYears;
+    const adjusted = ev.baseDeduction - deductionEquivalent(overlapYears);
+    ev.deduction = Math.max(800000, adjusted);
+    if (overlapYears > 0 && adjusted < 800000){
+      ev.notes.push(`調整後の控除額（${YEN(Math.max(0,adjusted))}）が80万円未満のため、最低保障の80万円を適用（国税庁No.2732）`);
+    }
+    if (list.some(p=>p.isDisability)){
+      ev.deduction += 1000000;
+      ev.notes.push("障害者となったことに直接基因する退職のため控除額に100万円加算");
+    }
+
+    // ---- 課税退職所得・税額 ----
+    const diff = Math.max(0, ev.income - ev.deduction);
+    if (ev.kind === "officer"){
+      ev.taxable = Math.floor(diff/1000)*1000;
+      ev.notes.push("役員等勤続年数5年以下（特定役員退職手当等）のため2分の1課税なし");
+    } else if (ev.kind === "short"){
+      ev.taxable = diff <= 3000000
+        ? Math.floor(diff/2/1000)*1000
+        : Math.floor((1500000 + (diff-3000000))/1000)*1000;
+      ev.notes.push("勤続年数5年以下（短期退職手当等）のため控除後300万円超部分は2分の1課税なし");
+    } else {
+      ev.taxable = Math.floor(diff/2/1000)*1000;
+    }
+    ev.incomeTax = ev.taxable > 0 ? incomeTaxOn(ev.taxable) : 0;
+    ev.residentTax = ev.taxable > 0 ? residentTaxOn(ev.taxable) : 0;
+    ev.totalTax = ev.incomeTax + ev.residentTax;
+    ev.net = ev.income - ev.totalTax;
+    events.push(ev);
+  }
+
+  const totals = {
+    income: events.reduce((t,e)=>t+e.income,0),
+    tax:    events.reduce((t,e)=>t+e.totalTax,0),
+    net:    events.reduce((t,e)=>t+e.net,0),
+  };
+  return { events, totals, warnings };
+}
+</script>
+
+<script id="plan-core">
+/* ===== 受取プランの計算（年ごとの総合課税・DOM非依存）=====
+   税制の定数は「所得のあった年」で切り替える。出典は画面下部の計算ルール参照。 */
+const MAN = 10000;
+
+// 所得税の基礎控除（合計所得金額で判定）
+function basicDeductionIT(year, total){
+  if (total > 2500*MAN) return 0;
+  if (total > 2450*MAN) return 16*MAN;
+  if (total > 2400*MAN) return 32*MAN;
+  if (year <= 2024) return 48*MAN;
+  if (total > 2350*MAN) return 48*MAN;
+  if (year === 2025){
+    if (total <= 132*MAN) return 95*MAN;
+    if (total <= 336*MAN) return 88*MAN;
+    if (total <= 489*MAN) return 68*MAN;
+    if (total <= 655*MAN) return 63*MAN;
+    return 58*MAN;
+  }
+  if (year <= 2027){            // 令和8・9年分
+    if (total <= 489*MAN) return 104*MAN;
+    if (total <= 655*MAN) return 67*MAN;
+    return 62*MAN;
+  }
+  return total <= 132*MAN ? 99*MAN : 62*MAN;   // 令和10年分以後
+}
+// 住民税の基礎控除
+function basicDeductionRT(total){
+  if (total > 2500*MAN) return 0;
+  if (total > 2450*MAN) return 15*MAN;
+  if (total > 2400*MAN) return 29*MAN;
+  return 43*MAN;
+}
+// 給与所得控除額
+function salaryDeduction(year, x){
+  if (x <= 0) return 0;
+  let dd;
+  if (x > 850*MAN) dd = 195*MAN;
+  else if (x > 660*MAN) dd = x*0.10 + 110*MAN;
+  else if (x > 360*MAN) dd = x*0.20 + 44*MAN;
+  else if (year <= 2024) dd = x <= 1625000 ? 550000 : (x <= 1800000 ? x*0.40 - 100000 : x*0.30 + 80000);
+  else {
+    const min = year === 2025 ? 650000 : (year <= 2027 ? 740000 : 690000);
+    dd = Math.max(min, x*0.30 + 80000);
+  }
+  return Math.min(Math.floor(dd), x);
+}
+// 給与所得（660万円未満で定率部分にかかるときは別表第五に準じ4,000円刻み）
+function salaryIncome(year, x){
+  if (x <= 0) return 0;
+  if (x < 660*MAN){
+    const a = Math.floor(x/4000)*4000;
+    const min = year <= 2024 ? 550000 : (year === 2025 ? 650000 : (year <= 2027 ? 740000 : 690000));
+    if (salaryDeduction(year, x) > min) return Math.max(0, a - salaryDeduction(year, a));
+  }
+  return Math.max(0, x - salaryDeduction(year, x));
+}
+// 公的年金等控除額（other＝公的年金等以外の合計所得金額）
+function pensionDeduction(age65, x, other){
+  if (x <= 0) return 0;
+  const cut = other > 2000*MAN ? 20*MAN : (other > 1000*MAN ? 10*MAN : 0);
+  const min = age65 ? 110*MAN : 60*MAN;
+  let dd;
+  if (x > 1000*MAN) dd = 195.5*MAN;
+  else if (x > 770*MAN) dd = x*0.05 + 145.5*MAN;
+  else if (x > 410*MAN) dd = x*0.15 + 68.5*MAN;
+  else dd = Math.max(min, x*0.25 + 27.5*MAN);
+  return Math.min(Math.floor(dd - cut), x);
+}
+// 所得税の速算表（総合課税・付加税なし）
+function incomeTaxBase(t){
+  if (t <= 0) return 0;
+  if (t <= 1949000)  return t*0.05;
+  if (t <= 3299000)  return t*0.10 -   97500;
+  if (t <= 6949000)  return t*0.20 -  427500;
+  if (t <= 8999000)  return t*0.23 -  636000;
+  if (t <= 17999000) return t*0.33 - 1536000;
+  if (t <= 39999000) return t*0.40 - 2796000;
+  return t*0.45 - 4796000;
+}
+
+/* 1年分の所得税・住民税。
+   inc = {pension:公的年金等の収入合計, salary:給与収入, other:その他の所得, retireAmt:退職所得金額(1/2後), otherDeduction:所得控除} */
+function annualTax(year, age, inc){
+  const age65 = age >= 65;
+  const pension = inc.pension || 0, salary = inc.salary || 0, other = inc.other || 0;
+  const od = inc.otherDeduction || 0;
+  const salDed = salaryDeduction(year, salary);
+  const salInc = salaryIncome(year, salary);
+  const capOn = year >= 2027;                       // 280万円上限（令和9年分以後）
+  function side(retAmt){
+    const nonPension = salInc + other + retAmt;     // 公的年金等以外の合計所得金額
+    const penDed0 = pensionDeduction(age65, pension, nonPension);
+    const penInc0 = Math.max(0, pension - penDed0); // 上限適用前（所得金額調整控除はこちらで計算）
+    let penDed = penDed0, capCut = 0;
+    if (capOn && salary > 0 && pension > 0 && salDed + penDed0 > 280*MAN){
+      capCut = Math.min(penDed0, salDed + penDed0 - 280*MAN);
+      penDed = penDed0 - capCut;
+    }
+    const penInc = Math.max(0, pension - penDed);
+    const adj = (salInc > 0 && penInc0 > 0) ? Math.max(0, Math.min(salInc,100000) + Math.min(penInc0,100000) - 100000) : 0;
+    const sogo = (salInc - adj) + penInc + other;   // 総所得金額
+    return { penDed, penInc, capCut, adj, sogo, total: sogo + retAmt };
+  }
+  // 所得税（合計所得金額に退職所得を含む）
+  const it = side(inc.retireAmt || 0);
+  const basicIT = basicDeductionIT(year, it.total);
+  const taxableIT = Math.max(0, Math.floor((it.sogo - basicIT - od)/1000)*1000);
+  const surtax = year <= 2047 ? 0.021 : 0.01;
+  const incomeTax = Math.floor(incomeTaxBase(taxableIT) * (1 + surtax) / 100) * 100;
+  // 住民税（分離課税の退職所得は合計所得金額に含めない）
+  const rt = side(0);
+  const basicRT = basicDeductionRT(rt.total);
+  const taxableRT = Math.max(0, Math.floor((rt.sogo - basicRT - od)/1000)*1000);
+  let credit = 0;                                   // 調整控除（基礎控除の差5万円）
+  if (taxableRT > 0 && rt.total <= 2500*MAN){
+    credit = taxableRT <= 200*MAN ? Math.min(50000, taxableRT)*0.05
+                                  : Math.max(2500, (50000 - (taxableRT - 200*MAN))*0.05);
+  }
+  const shotokuwari = Math.max(0, Math.floor((taxableRT*0.10 - credit)/100)*100);
+  const exempt = rt.total <= 45*MAN;
+  const residentTax = exempt ? 0 : shotokuwari + 5000;
+  return { incomeTax, residentTax, salInc, salDed, it, rt, basicIT, basicRT, taxableIT, taxableRT, exempt };
+}
+
+/* ===== 第3段階：社会保険料（単身・概算）=====
+   si = { kokuho:{iryo,shien,kaigo,kodomo: 各 [所得割率％, 均等割, 平等割, 限度額] または null},
+          kouki:[均等割, 所得割率％, 子ども均等割, 子ども所得割率％], kaigoBase: 介護保険の基準額(月額) }
+   保険料は「前年の所得」で決まる。prev = {sogo:総所得金額等, total:合計所得金額(住民税), pension:年金収入, penInc:年金の雑所得, taxed:住民税課税, age65} */
+function siReduction(judge){            // 均等割・平等割の軽減（単身・令和8年度の基準）
+  if (judge <= 430000) return 0.7;
+  if (judge <= 430000 + 310000) return 0.5;
+  if (judge <= 430000 + 570000) return 0.2;
+  return 0;
+}
+function siPremium(si, age, employed, prev){
+  const r = { kokuho:0, kouki:0, kaigo:0, total:0 };
+  if (!si || !prev) return r;
+  const base = Math.max(0, prev.sogo - basicDeductionRT(prev.total));           // 所得割の算定基礎（旧ただし書き所得）
+  const judge = prev.sogo - (prev.age65 && prev.penInc > 0 ? Math.min(150000, prev.penInc) : 0);
+  const red = siReduction(judge);
+  const f100 = v => Math.floor(v/100)*100;
+  if (age >= 75){                                                               // 後期高齢者医療
+    const k = si.kouki, redI = red === 0.7 ? 0.72 : red;                        // 医療分の7割軽減は令和8・9年度は7.2割
+    r.kouki = Math.min(850000, f100(k[0]*(1-redI) + base*k[1]/100)) + Math.min(21000, f100(k[2]*(1-red) + base*k[3]/100));
+  } else if (!employed){                                                        // 国民健康保険（働いている年は会社の健康保険とみなす）
+    const part = a => a ? Math.min(a[3], f100((a[1]+a[2])*(1-red) + base*a[0]/100)) : 0;
+    const k = si.kokuho;
+    r.kokuho = part(k.iryo) + part(k.shien) + part(k.kodomo) + (age >= 40 && age < 65 ? part(k.kaigo) : 0);
+  }
+  if (age >= 65 && si.kaigoBase > 0){                                           // 介護保険（第1号・標準13段階）
+    let m;
+    if (prev.taxed){
+      const t = prev.total;
+      m = t < 120*MAN ? 1.2 : t < 210*MAN ? 1.3 : t < 320*MAN ? 1.5 : t < 420*MAN ? 1.7 : t < 520*MAN ? 1.9 : t < 620*MAN ? 2.1 : t < 720*MAN ? 2.3 : 2.4;
+    } else {
+      const x = prev.pension + (prev.total - prev.penInc);
+      m = x <= 809000 ? 0.285 : (x <= 1200000 ? 0.485 : 0.685);
+    }
+    r.kaigo = f100(si.kaigoBase * 12 * m);
+  }
+  r.total = r.kokuho + r.kouki + r.kaigo;
+  return r;
+}
+
+// 公的年金の繰上げ・繰下げ後の年額
+function publicPensionAt(pension65, startAge){
+  if (!pension65) return 0;
+  const a = Math.max(60, Math.min(75, startAge));
+  const f = a < 65 ? 1 - 0.004*12*(65-a) : 1 + 0.007*12*(a-65);
+  return Math.floor(pension65 * f);
+}
+// 年金の年額（年初払い・利回りrで残高が増える前提。r=0なら単純割り）
+function annuityPayment(principal, years, ratePct){
+  if (principal <= 0 || years <= 0) return 0;
+  const r = (ratePct || 0)/100;
+  if (r === 0) return Math.floor(principal/years);
+  const v = 1/(1+r);
+  return Math.floor(principal * (1 - v) / (1 - Math.pow(v, years)));
+}
+
+/* プラン1つ分の試算。
+   p = {baseYear, nowAge, endAge, pension65, pubStartAge, salary, salaryUntil, other, otherFrom, otherTo, otherDeduction,
+        assets:[{no,isDC,isOfficer,isDisability,total,start,end, recvAge, lump, penStartAge, penYears, rate, desc}]} */
+function simulatePlan(p){
+  const yearOf = age => p.baseYear + (age - p.nowAge);
+  const ageOf  = year => p.nowAge + (year - p.baseYear);
+  // --- 一時金（既存の計算部品） ---
+  const payments = [];
+  const streams = [];     // 年金の流れ {no, from, to, amount}
+  for (const a of p.assets){
+    const recvYear = yearOf(a.recvAge);
+    const endYear = Number(a.end.slice(0,4));
+    const receive = recvYear === endYear ? a.end : `${recvYear}-01-01`;
+    if (a.lump > 0){
+      payments.push({ no:a.no, isDC:a.isDC, isOfficer:a.isOfficer, isDisability:a.isDisability,
+        income:a.lump, start:a.start, end:a.end, receive, desc:a.desc });
+    }
+    const rest = a.total - a.lump;
+    if (rest > 0){
+      const gap = Math.max(0, a.penStartAge - a.recvAge);
+      const principal = Math.floor(rest * Math.pow(1 + (a.rate||0)/100, gap));
+      const pmt = annuityPayment(principal, a.penYears, a.rate);
+      streams.push({ no:a.no, from:a.penStartAge, to:a.penStartAge + a.penYears - 1, amount:pmt, principal, rest });
+      a._pmt = pmt; a._principal = principal; a._gain = pmt * a.penYears - rest;
+    } else { a._pmt = 0; a._principal = 0; a._gain = 0; }
+  }
+  const lumpRes = payments.length ? calculateAll(payments) : { events:[], totals:{income:0,tax:0,net:0}, warnings:[] };
+  const evByYear = new Map(lumpRes.events.map(e => [e.year, e]));
+  // --- 年ごとの計算 ---
+  const pubAmt = publicPensionAt(p.pension65, p.pubStartAge);
+  let firstAge = p.nowAge;
+  for (const a of p.assets) firstAge = Math.min(firstAge, a.recvAge);
+  const rows = [];
+  let prevA = null, prevB = null;
+  for (let age = firstAge; age <= p.endAge; age++){
+    const year = yearOf(age);
+    const pub = (pubAmt > 0 && age >= p.pubStartAge) ? pubAmt : 0;
+    let corp = 0;
+    for (const s of streams) if (age >= s.from && age <= s.to) corp += s.amount;
+    const salary = (p.salary > 0 && age <= p.salaryUntil) ? p.salary : 0;
+    const other = (p.other > 0 && age >= p.otherFrom && age <= p.otherTo) ? p.other : 0;
+    const ev = evByYear.get(year);
+    const lump = ev ? ev.income : 0, lumpTax = ev ? ev.totalTax : 0;
+    // 社会保険料：前年の所得で決まり、払った年の所得控除（社会保険料控除）になる。初年度は当年の所得で代用
+    const incA = { pension:pub+corp, salary, other, retireAmt: ev ? ev.taxable : 0 };
+    const incB = { pension:pub,      salary, other, retireAmt: 0 };
+    const info = (x, pen) => ({ sogo:x.rt.sogo, total:x.rt.total, pension:pen, penInc:x.rt.penInc, taxed:!x.exempt, age65: age >= 65 });
+    let siA = { kokuho:0, kouki:0, kaigo:0, total:0 }, siB = siA;
+    if (p.si){
+      if (!prevA){
+        prevA = info(annualTax(year, age, { ...incA, otherDeduction:p.otherDeduction }), incA.pension);
+        prevB = info(annualTax(year, age, { ...incB, otherDeduction:p.otherDeduction }), incB.pension);
+      }
+      siA = siPremium(p.si, age, salary > 0, prevA);
+      siB = siPremium(p.si, age, salary > 0, prevB);
+    }
+    const odA = p.otherDeduction + siA.total, odB = p.otherDeduction + siB.total;
+    const tx   = annualTax(year, age, { ...incA, otherDeduction:odA });
+    const base = annualTax(year, age, { ...incB, otherDeduction:odB });
+    if (p.si){ prevA = info(tx, incA.pension); prevB = info(base, incB.pension); }
+    const sumTax = x => x.incomeTax + x.residentTax;
+    const addTax = sumTax(tx) - sumTax(base);
+    // 内訳：一時金で合計所得金額が増えることによる分（年金なしで比較）と、DC・企業年金の受取による分
+    const mid = ev ? annualTax(year, age, { pension:pub, salary, other, retireAmt: ev.taxable, otherDeduction:odB }) : base;
+    const addTaxLump = sumTax(mid) - sumTax(base);
+    const addTaxPen = addTax - addTaxLump;
+    // 退職金・DCごと：その年金だけを外した場合との差
+    if (corp > 0) for (const s of streams) if (age >= s.from && age <= s.to){
+      const wo = annualTax(year, age, { pension:pub+corp-s.amount, salary, other, retireAmt: ev ? ev.taxable : 0, otherDeduction:odA });
+      s.tax = (s.tax || 0) + sumTax(tx) - sumTax(wo);
+      s.paid = (s.paid || 0) + s.amount;
+    }
+    rows.push({ year, age, pub, corp, salary, other, lump, lumpTax,
+      incomeTax:tx.incomeTax, residentTax:tx.residentTax, addTax, addTaxPen, addTaxLump,
+      si: siA.total, siAdd: siA.total - siB.total, siParts: siA,
+      net: pub + corp + salary + other + lump - lumpTax - tx.incomeTax - tx.residentTax - siA.total, tx });
+  }
+  const sum = k => rows.reduce((t,r)=> t + r[k], 0);
+  const t = {
+    lump: sum("lump"), corp: sum("corp"), lumpTax: sum("lumpTax"), addTax: sum("addTax"),
+    addTaxPen: sum("addTaxPen"), addTaxLump: sum("addTaxLump"), si: sum("si"), siAdd: sum("siAdd"),
+    incomeTax: sum("incomeTax"), residentTax: sum("residentTax"), pub: sum("pub"), salary: sum("salary"), other: sum("other"), net: sum("net")
+  };
+  t.gain = p.assets.reduce((s,a) => s + (a._gain || 0), 0);   // 年金受取中（開始前の据置期間を含む）の運用で増える分
+  t.assetGross = t.lump + t.corp;
+  t.assetTax = t.lumpTax + t.addTax;
+  t.siOn = !!p.si;
+  t.assetBurden = t.assetTax + t.siAdd;          // 税＋増える社会保険料
+  t.assetNet = t.assetGross - t.assetBurden;
+  t.allTax = t.lumpTax + t.incomeTax + t.residentTax;
+  // 試算期間より後まで続く年金（終了年齢で打ち切られた分）
+  t.cutoff = streams.some(s => s.to > p.endAge);
+  for (const a of p.assets){ const s = streams.find(x => x.no === a.no); a._penTax = s ? (s.tax || 0) : 0; a._penPaid = s ? (s.paid || 0) : 0; }
+  return { rows, totals:t, lumpRes, streams, pubAmt, yearOf, ageOf };
+}
+
+/* 「控除の枠まで」：各退職金の一時金額を、税金がかからない上限（重複調整後の退職所得控除額）に合わせる。
+   受取の早い順に確定していく。fixedLump を持つものはその額で固定。戻り値は no→一時金額 の Map */
+function fitToDeduction(p){
+  const yearOf = age => p.baseYear + (age - p.nowAge);
+  const order = p.assets.slice().sort((a,b)=> (a.recvAge - b.recvAge) || (a.no - b.no));
+  const fixed = [];      // 確定済み {asset, lump}
+  const result = new Map();
+  for (const a of order){
+    if (a.fixedLump != null){ fixed.push({ asset:a, lump:a.fixedLump }); result.set(a.no, a.fixedLump); continue; }
+    const mk = (x, income) => {
+      const ry = yearOf(x.recvAge), ey = Number(x.end.slice(0,4));
+      return { no:x.no, isDC:x.isDC, isOfficer:x.isOfficer, isDisability:x.isDisability, income,
+               start:x.start, end:x.end, receive: ry === ey ? x.end : `${ry}-01-01` };
+    };
+    const pays = fixed.filter(f => f.lump > 0).map(f => mk(f.asset, f.lump));
+    pays.push(mk(a, a.total));
+    const res = calculateAll(pays);
+    const ev = res.events.find(e => e.year === yearOf(a.recvAge));
+    const used = fixed.filter(f => f.lump > 0 && yearOf(f.asset.recvAge) === yearOf(a.recvAge)).reduce((s,f)=> s + f.lump, 0);
+    const lump = Math.max(0, Math.min(a.total, ev.deduction - used));
+    fixed.push({ asset:a, lump });
+    result.set(a.no, lump);
+  }
+  return result;
+}
+
+/* ===== 第2段階：一時金の額の最適点探し ===== */
+function totalsWith(p, lumps){
+  return simulatePlan({ ...p, assets: p.assets.map((a,i) => ({ ...a, lump: lumps[i] })) }).totals;
+}
+/* 退職金・DCの手取り合計が最大になる一時金額の組み合わせを探す（他の設定は固定）。
+   5％刻みの総当たり → 10万円刻み → 1万円刻みで絞り込む。同額なら一時金が多い方を採用。 */
+function optimizeLumps(p){
+  const n = p.assets.length, tot = p.assets.map(a => a.total);
+  const fit = fitToDeduction({ baseYear:p.baseYear, nowAge:p.nowAge, assets:p.assets.map(a => ({ ...a })) });
+  const cands = p.assets.map(a => {
+    const set = new Set([0, a.total, fit.get(a.no)]);
+    for (let k=1;k<20;k++) set.add(Math.min(a.total, Math.round(a.total*k/20/10000)*10000));
+    return [...set].sort((x,y) => x-y);
+  });
+  let best = null, count = 0;
+  const consider = lumps => {
+    const t = totalsWith(p, lumps), sum = lumps.reduce((x,y) => x+y, 0); count++;
+    if (!best || t.assetNet > best.net || (t.assetNet === best.net && sum > best.sum))
+      best = { lumps: lumps.slice(), net: t.assetNet, sum, totals: t };
+  };
+  const rec = (i, cur) => { if (i === n){ consider(cur); return; } for (const v of cands[i]){ cur[i] = v; rec(i+1, cur); } };
+  rec(0, []);
+  for (const step of [100000, 10000]){
+    for (let pass=0; pass<6; pass++){
+      const before = best.net, beforeSum = best.sum;
+      for (let i=0;i<n;i++){
+        const base = best.lumps.slice();
+        const span = step === 100000 ? Math.ceil(tot[i]*0.05/step)*step : 100000;
+        const lo = Math.max(0, Math.floor((base[i]-span)/step)*step), hi = Math.min(tot[i], base[i]+span);
+        for (let v=lo; v<=hi; v+=step){ const l = base.slice(); l[i] = v; consider(l); }
+        const l = base.slice(); l[i] = hi; consider(l);
+      }
+      if (best.net === before && best.sum === beforeSum) break;
+    }
+  }
+  return { lumps: best.lumps, totals: best.totals, count,
+           allLump: totalsWith(p, tot), allPension: totalsWith(p, tot.map(() => 0)), fit: p.assets.map(a => fit.get(a.no)) };
+}
+// 1つの退職金について、一時金の割合を10％刻みで変えたときの結果（他は固定）
+function sweepAsset(p, idx){
+  const cur = p.assets.map(a => a.lump), total = p.assets[idx].total, rows = [];
+  for (let k=0;k<=10;k++){
+    const l = cur.slice(); l[idx] = Math.round(total*k/10);
+    rows.push({ pct:k*10, lump:l[idx], t: totalsWith(p, l) });
+  }
+  return rows;
+}
+</script>
+
+<script>
+/* ===== UI ===== */
+const NUM = ["1つ目","2つ目","3つ目"];
+const PLAN = ["プラン1","プラン2","プラン3"];
+const BASE_YEAR = new Date().getFullYear();
+let mode = "simple";
+let curPlan = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function fmtDate(dt){
+  const p = n => String(n).padStart(2,"0");
+  return `${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())}`;
+}
+const ERAS = [
+  {name:"令和", base:2019, start:"2019-05-01", end:null       },
+  {name:"平成", base:1989, start:"1989-01-08", end:"2019-04-30"},
+  {name:"昭和", base:1926, start:"1926-12-25", end:"1989-01-07"},
+  {name:"大正", base:1912, start:"1912-07-30", end:"1926-12-24"},
+  {name:"明治", base:1868, start:"1868-01-25", end:"1912-07-29"},
+];
+
+function warekiBlock(id, defEra){
+  const opts = ERAS.map(e=>`<option value="${e.name}"${e.name===defEra?" selected":""}>${e.name}</option>`).join("");
+  return `<div class="wareki" id="w_${id}">
+    <span class="tag">和暦</span>
+    <select id="${id}_era" onchange="fromWareki('${id}')">${opts}</select>
+    <input type="number" id="${id}_y" min="1" max="99" inputmode="numeric" oninput="fromWareki('${id}')"><span class="unit">年</span>
+    <input type="number" id="${id}_m" min="1" max="12" inputmode="numeric" oninput="fromWareki('${id}')"><span class="unit">月</span>
+    <input type="number" id="${id}_d" min="1" max="31" inputmode="numeric" oninput="fromWareki('${id}')"><span class="unit">日</span>
+  </div>`;
+}
+// 西暦カレンダー＋和暦欄をひとまとめにした入力欄
+function dateField(id, labelId, labelText, defEra, cls){
+  return `<div class="field hasdate ${cls||""}">
+    <label id="${labelId}">${labelText}</label>
+    <div class="seireki"><span class="tag">西暦</span><input type="date" id="${id}" onchange="onDateInput('${id}')"></div>
+    ${warekiBlock(id, defEra)}
+  </div>`;
+}
+function markWareki(id, ok){
+  document.getElementById(`w_${id}`).classList.toggle("bad", !ok);
+}
+// 和暦欄 → 西暦欄
+function fromWareki(id){
+  const era = ERAS.find(e => e.name === document.getElementById(`${id}_era`).value);
+  const y = Number(document.getElementById(`${id}_y`).value);
+  const m = Number(document.getElementById(`${id}_m`).value);
+  const dd = Number(document.getElementById(`${id}_d`).value);
+  if (!y || !m || !dd){ markWareki(id, true); return; }   // 入力途中は判定しない
+  const yy = era.base + y - 1;
+  const dt = new Date(yy, m-1, dd);
+  if (dt.getFullYear()!==yy || dt.getMonth()!==m-1 || dt.getDate()!==dd){ markWareki(id,false); return; }
+  const s = fmtDate(dt);
+  if (s < era.start || (era.end && s > era.end)){ markWareki(id,false); return; } // 元号の範囲外
+  markWareki(id, true);
+  document.getElementById(id).value = s;
+  afterDateChange(id);
+}
+// 西暦欄 → 和暦欄
+function toWareki(id){
+  const v = document.getElementById(id).value;
+  if (!v) return;
+  const era = ERAS.find(e => v >= e.start && (!e.end || v <= e.end));
+  if (!era){ markWareki(id, false); return; }
+  const [y,m,dd] = v.split("-").map(Number);
+  document.getElementById(`${id}_era`).value = era.name;
+  document.getElementById(`${id}_y`).value = y - era.base + 1;
+  document.getElementById(`${id}_m`).value = m;
+  document.getElementById(`${id}_d`).value = dd;
+  markWareki(id, true);
+}
+function onDateInput(id){ toWareki(id); afterDateChange(id); }
+function afterDateChange(id){ refreshAll(); }
+
+function fmtNum(el){
+  const v = el.value.replace(/[^\d]/g,"");
+  el.value = v ? Number(v).toLocaleString("ja-JP") : "";
+}
+function numVal(id){ return Number($(id).value.replace(/[^\d]/g,"")) || 0; }
+function ageVal(id){ const v = $(id).value; return v === "" ? null : Number(v); }
+function setNum(id, n){ $(id).value = n ? Number(n).toLocaleString("ja-JP") : "0"; }
+
+/* ----- 社会保険料：都道府県データと料率欄 ----- */
+const PREF = {"北海道":{"city":"札幌市","fy":"R8","kokuho":{"iryo":[8.61,20550,32540,670000],"shien":[2.56,6330,10010,260000],"kaigo":[2.33,6020,7550,170000],"kodomo":[0.29,1100,1000,30000]},"src":"https://www.city.sapporo.jp/hoken-iryo/kokuho/fuka.html","kouki":[59963,11.61,1364,0.28],"kaigo":5738},"青森県":{"city":"青森市","fy":"R8","kokuho":{"iryo":[9.41,18640,23820,670000],"shien":[2.46,6360,7680,260000],"kaigo":[2.74,9260,4540,170000],"kodomo":[0.3,1400,900,30000]},"src":"https://www.city.aomori.aomori.jp/hukushi_kenkou/kokuminkenkouhoken/1003075/1003077.html","kouki":[50500,9.0,1300,0.2],"kaigo":6715},"岩手県":{"city":"盛岡市","fy":"R8","kokuho":{"iryo":[8.4,22000,23900,670000],"shien":[2.6,6200,7100,260000],"kaigo":[2.5,6400,6700,170000],"kodomo":[0.38,1570,900,30000]},"src":"https://www.city.morioka.iwate.jp/kenko_fukushi/hokennennkin/kokuho/1003576.html","kouki":[48800,8.5,1366,0.26],"kaigo":6093},"宮城県":{"city":"仙台市","fy":"R8","kokuho":{"iryo":[7.96,27850,26700,670000],"shien":[3.0,10410,9980,260000],"kaigo":[2.44,9440,7070,170000],"kodomo":[0.27,1010,900,30000]},"src":"https://www.city.sendai.jp/kenko-hoken/kurashi/tetsuzuki/kokumin/kenkohoken/hokenryo.html","kouki":[52200,9.12,1370,0.25],"kaigo":6098},"秋田県":{"city":"秋田市","fy":"R8","kokuho":{"iryo":[9.22,22960,28690,670000],"shien":[2.51,6620,7450,260000],"kaigo":[2.88,8950,8570,170000],"kodomo":[0.28,1450,880,30000]},"src":"https://www.city.akita.lg.jp/kurashi/hoken-nenkin/1005311/1009999/1003970.html","kouki":[55996,9.73,1350,0.25],"kaigo":6565},"山形県":{"city":"山形市","fy":"R8","kokuho":{"iryo":[9.42,22800,26700,670000],"shien":[2.79,6700,8400,260000],"kaigo":[2.08,13600,0,170000],"kodomo":[0.29,1300,900,30000]},"src":"https://www.city.yamagata-yamagata.lg.jp/kurashi/kokuho/1006489/1006493/1003906.html","kouki":[52500,9.63,1373,0.25],"kaigo":6058},"福島県":{"city":"福島市","fy":"R8","kokuho":{"iryo":[6.2,22400,16700,670000],"shien":[2.8,9500,8100,260000],"kaigo":[2.4,10400,5800,170000],"kodomo":[0.3,1400,800,30000]},"src":"https://www.city.fukushima.fukushima.jp/soshiki/7/1030/2/1460.html","kouki":[49000,9.24,1400,0.25],"kaigo":6340},"茨城県":{"city":"水戸市","fy":"R8","kokuho":{"iryo":[7.85,31600,0,670000],"shien":[3.5,13700,0,260000],"kaigo":[2.37,16300,0,170000],"kodomo":[0.23,1700,0,30000]},"src":"https://www.city.mito.lg.jp/site/kokuho/3055.html","kouki":[49500,9.32,1400,0.28],"kaigo":5609},"栃木県":{"city":"宇都宮市","fy":"R8","kokuho":{"iryo":[6.95,26500,19400,660000],"shien":[2.76,10100,7500,260000],"kaigo":[2.24,10800,6600,170000],"kodomo":[0.3,1400,800,30000]},"src":"https://www.city.utsunomiya.lg.jp/kurashi/hokennenkin/kokuho/1003765.html","kouki":[49100,9.0,1300,0.25],"kaigo":5773},"群馬県":{"city":"前橋市","fy":"R8","kokuho":{"iryo":[7.0,29000,19400,670000],"shien":[3.1,12600,8400,260000],"kaigo":[2.5,12200,6200,170000],"kodomo":[0.3,1300,800,30000]},"src":"https://www1.g-reiki.net/maebashi/reiki_honbun/e202RG00000390.html","kouki":[54600,9.78,1400,0.25],"kaigo":6203},"埼玉県":{"city":"さいたま市","fy":"R8","kokuho":{"iryo":[7.64,43300,0,670000],"shien":[2.73,14900,0,260000],"kaigo":[2.37,16100,0,170000],"kodomo":[0.26,1700,0,30000]},"src":"https://www.city.saitama.lg.jp/001/153/002/004/p010020.html","kouki":[52370,9.49,1330,0.25],"kaigo":5922},"千葉県":{"city":"千葉市","fy":"R8","kokuho":{"iryo":[7.21,23280,26640,670000],"shien":[2.85,8880,10320,260000],"kaigo":[2.57,16560,0,170000],"kodomo":[0.31,1800,0,30000]},"src":"https://www.city.chiba.jp/hokenfukushi/iryoeisei/hoken/hokenryou-ketteishimashita.html","kouki":[51000,9.4,1310,0.25],"kaigo":5885},"東京都":{"city":"東京23区（特別区）","fy":"R8","kokuho":{"iryo":[7.51,47600,0,670000],"shien":[2.8,17600,0,260000],"kaigo":[2.43,17800,0,170000],"kodomo":[0.27,1873,0,30000]},"src":"https://www.city.shinjuku.lg.jp/hoken/hoken01_001028.html","kouki":[53300,9.88,1300,0.26],"kaigo":6320},"神奈川県":{"city":"横浜市","fy":"R8","kokuho":{"iryo":[8.33,40870,0,670000],"shien":[2.62,13380,0,260000],"kaigo":[2.84,16200,0,170000],"kodomo":[0.34,1770,0,30000]},"src":"https://www.city.yokohama.lg.jp/kurashi/koseki-zei-hoken/kokuho/hokenryo/r7hokennryouritu.html","kouki":[52531,10.3,1330,0.25],"kaigo":6340},"新潟県":{"city":"新潟市","fy":"R8","kokuho":{"iryo":[7.4,14700,19200,670000],"shien":[3.1,7200,9000,260000],"kaigo":[2.5,14100,0,170000],"kodomo":[0.27,1600,0,30000]},"src":"https://www.city.niigata.lg.jp/kurashi/hoken/kokuho/hokenryo/henko.html","kouki":[49200,8.61,1354,0.26],"kaigo":6412},"富山県":{"city":"富山市","fy":"R8","kokuho":{"iryo":[6.4,25000,17500,670000],"shien":[2.3,8200,7000,260000],"kaigo":[2.3,9500,6500,170000],"kodomo":[0.31,1420,860,30000]},"src":"https://www.city.toyama.lg.jp/kurashi/kokuho/1010198/1010200/1003837.html","kouki":[55800,10.19,1373,0.26],"kaigo":6327},"石川県":{"city":"金沢市","fy":"R8","kokuho":{"iryo":[9.08,24000,25200,660000],"shien":[2.74,11280,7440,260000],"kaigo":[2.42,12360,6000,170000],"kodomo":[0.29,1320,720,30000]},"src":"https://www4.city.kanazawa.lg.jp/soshikikarasagasu/iryohokenka/gyomuannai/1/2/7154.html","kouki":[57300,11.14,1360,0.24],"kaigo":6354},"福井県":{"city":"福井市","fy":"R8","kokuho":{"iryo":[6.15,27000,16400,670000],"shien":[2.8,10000,6200,260000],"kaigo":[2.72,11400,6000,170000],"kodomo":[0.15,600,400,30000]},"src":"https://www.city.fukui.lg.jp/fukusi/hoken/tax/kokuhofuka2012.html","kouki":[54140,10.83,1300,0.26],"kaigo":6223},"山梨県":{"city":"甲府市","fy":"R8","kokuho":{"iryo":[8.49,27300,25500,670000],"shien":[2.34,9600,6700,260000],"kaigo":[2.18,9800,6000,170000],"kodomo":[0.3,1400,800,30000]},"src":"https://www.city.kofu.lg.jp/k044/p000232.html","kouki":[52610,9.44,1330,0.25],"kaigo":5744},"長野県":{"city":"長野市","fy":"R8","kokuho":{"iryo":[8.2,17760,19680,670000],"shien":[2.8,6240,7560,260000],"kaigo":[2.6,8760,7080,170000],"kodomo":[0.3,1440,1200,30000]},"src":"https://www.city.nagano.nagano.jp/n104500/contents/p000303.html","kouki":[48827,8.8,1339,0.25],"kaigo":5647},"岐阜県":{"city":"岐阜市","fy":"R8","kokuho":{"iryo":[7.55,28580,28800,670000],"shien":[2.26,8920,9000,260000],"kaigo":[1.62,7980,6100,170000],"kodomo":[0.32,1290,1200,30000]},"src":"https://www.city.gifu.lg.jp/kurashi/kokuminnenkin/1001824/1022061.html","kouki":[55385,9.71,1374,0.25],"kaigo":6094},"静岡県":{"city":"静岡市","fy":"R8","kokuho":{"iryo":[6.73,29400,20900,670000],"shien":[2.57,10500,7900,260000],"kaigo":[2.33,18400,0,170000],"kodomo":[0.28,1800,0,30000]},"src":"https://www.city.shizuoka.lg.jp/s8435/s012223.html","kouki":[51100,9.35,1400,0.25],"kaigo":5810},"愛知県":{"city":"名古屋市","fy":"R8","kokuho":{"iryo":[8.83,50591,0,670000],"shien":[2.58,15784,0,260000],"kaigo":[2.34,16120,0,170000],"kodomo":[0.26,1863,0,30000]},"src":"https://www.city.nagoya.jp/kurashi/hoken/1011736/1011793/1011794/1011799.html","kouki":[56130,10.48,1362,0.25],"kaigo":5957},"三重県":{"city":"津市","fy":"R8","kokuho":{"iryo":[8.0,29100,21600,670000],"shien":[2.9,10500,7600,260000],"kaigo":[2.9,12500,6000,170000],"kodomo":[0.26,1191,727,30000]},"src":"https://www.info.city.tsu.mie.jp/www/contents/1001000008308/index.html","kouki":[54843,9.53,1370,0.25],"kaigo":6295},"滋賀県":{"city":"大津市","fy":"R8","kokuho":{"iryo":[7.1,30900,19200,670000],"shien":[2.5,11400,6900,260000],"kaigo":[2.4,11100,5400,170000],"kodomo":[0.25,1147,691,30000]},"src":"https://www.city.otsu.lg.jp/soshiki/020/1403/g/kokuho/hokenryo/1388984617635.html","kouki":[55380,10.13,1340,0.25],"kaigo":5979},"京都府":{"city":"京都市","fy":"R8","kokuho":{"iryo":[7.94,30080,17930,670000],"shien":[2.66,10360,6180,260000],"kaigo":[2.51,11090,5370,170000],"kodomo":[0.28,1170,660,30000]},"src":"https://www.city.kyoto.lg.jp/hokenfukushi/page/0000351039.html","kouki":[59590,10.15,1350,0.25],"kaigo":6608},"大阪府":{"city":"大阪市（府内統一）","fy":"R8","kokuho":{"iryo":[9.5,34990,33908,660000],"shien":[3.06,11191,10845,260000],"kaigo":[2.6,18682,0,170000],"kodomo":[0.28,1841,0,30000]},"src":"https://www.city.osaka.lg.jp/fukushima/page/0000624311.html","kouki":[64931,11.51,1373,0.24],"kaigo":7486},"兵庫県":{"city":"神戸市","fy":"R8","kokuho":{"iryo":[7.38,33700,21800,670000],"shien":[2.97,13510,8740,260000],"kaigo":[2.78,13970,6880,170000],"kodomo":[0.26,1330,830,30000]},"src":"https://www.city.kobe.lg.jp/a52670/kurashi/support/insurance/gaku.html","kouki":[58427,10.77,1351,0.24],"kaigo":6344},"奈良県":{"city":"奈良市（県内統一）","fy":"R8","kokuho":{"iryo":[7.64,27600,20000,660000],"shien":[3.27,11500,8400,260000],"kaigo":[3.03,16900,0,170000],"kodomo":[0.31,1900,0,30000]},"src":"https://www.city.nara.lg.jp/site/kokuminkenkouhoken/9305.html","kouki":[57100,10.63,1400,0.25],"kaigo":6034},"和歌山県":{"city":"和歌山市","fy":"R8","kokuho":{"iryo":[9.04,30720,22560,670000],"shien":[2.86,10200,7200,260000],"kaigo":[2.65,10800,5760,170000],"kodomo":[0.3,1200,720,30000]},"src":"https://www.city.wakayama.wakayama.jp/kurashi/kokuho_nenkin/1001090/1010552.html","kouki":[58748,10.36,1385,0.25],"kaigo":6539},"鳥取県":{"city":"鳥取市","fy":"R8","kokuho":{"iryo":[6.5,22500,22500,670000],"shien":[2.7,9200,9000,260000],"kaigo":[2.5,9600,7100,170000],"kodomo":[0.28,1100,1000,30000]},"src":"https://www.city.tottori.lg.jp/uploaded/attachment/47073.pdf","kouki":[52138,10.64,1363,0.25],"kaigo":6219},"島根県":{"city":"松江市","fy":"R8","kokuho":{"iryo":[7.98,31380,19560,670000],"shien":[2.61,11560,7320,260000],"kaigo":[2.38,11280,5640,170000],"kodomo":[0.28,1260,820,30000]},"src":"https://www.city.matsue.lg.jp/soshikikarasagasu/kenkofukushibu_hokennenkinka/kokuho_kokuminnenkin/1/2/2246.html","kouki":[57170,10.02,1370,0.26],"kaigo":6432},"岡山県":{"city":"岡山市","fy":"R8","kokuho":{"iryo":[8.15,28320,20880,670000],"shien":[2.95,10320,6960,260000],"kaigo":[2.6,10920,5280,170000],"kodomo":[0.29,1200,720,30000]},"src":"https://www.city.okayama.jp/kurashi/0000011518.html","kouki":[60100,10.88,1400,0.25],"kaigo":6364},"広島県":{"city":"広島市","fy":"R8","kokuho":{"iryo":[8.18,31228,30403,670000],"shien":[2.64,10342,10069,260000],"kaigo":[2.52,10443,7860,170000],"kodomo":[0.27,1128,1044,30000]},"src":"https://www.city.hiroshima.lg.jp/living/hoken-nenkin/1021143/1025566/1003464.html","kouki":[55090,9.93,1337,0.25],"kaigo":6098},"山口県":{"city":"山口市","fy":"R8","kokuho":{"iryo":[9.3,24600,23000,670000],"shien":[3.0,8200,7400,260000],"kaigo":[3.1,9200,6100,170000],"kodomo":[0.33,1040,900,30000]},"src":"https://www.city.yamaguchi.lg.jp/site/korei/118295.html","kouki":[63513,11.36,1354,0.24],"kaigo":5568},"徳島県":{"city":"徳島市","fy":"R8","kokuho":{"iryo":[8.3,32600,21500,670000],"shien":[3.0,11900,7700,260000],"kaigo":[2.6,12500,6400,170000],"kodomo":[0.12,662,400,30000]},"src":"https://www.city.tokushima.tokushima.jp/smph/kenko_fukushi/kokuho/price/about.html","kouki":[60976,10.91,1356,0.25],"kaigo":6515},"香川県":{"city":"高松市","fy":"R8","kokuho":{"iryo":[9.88,31700,21700,670000],"shien":[2.6,8700,5800,260000],"kaigo":[2.16,9400,4600,170000],"kodomo":[0.28,1400,800,30000]},"src":"https://www.city.takamatsu.kagawa.jp/smph/kurashi/kurashi/nenkin/kokuho/hokenryo/ryoukin.html","kouki":[58000,9.93,1300,0.25],"kaigo":6219},"愛媛県":{"city":"松山市","fy":"R8","kokuho":{"iryo":[7.6,25200,19920,670000],"shien":[3.2,9600,7800,260000],"kaigo":[2.7,9960,5880,170000],"kodomo":[0.22,996,600,30000]},"src":"https://www.city.matsuyama.ehime.jp/kurashi/tetsuzuki/kokuho/kokuhoryokinn/r8kokuhoryou.html","kouki":[55630,9.79,1320,0.25],"kaigo":6438},"高知県":{"city":"高知市","fy":"R8","kokuho":{"iryo":[8.08,22800,24000,670000],"shien":[2.84,8400,9000,260000],"kaigo":[2.54,14400,0,170000],"kodomo":[0.28,1632,0,30000]},"src":"https://www.city.kochi.kochi.jp/soshiki/25/kokuhoryou.html","kouki":[60400,10.31,1393,0.24],"kaigo":5809},"福岡県":{"city":"福岡市","fy":"R8","kokuho":{"iryo":[5.58,19807,18664,670000],"shien":[3.14,10441,9838,260000],"kaigo":[2.61,10160,7751,170000],"kodomo":[0.28,1039,911,30000]},"src":"https://www.city.fukuoka.lg.jp/hofuku/kokuho/hp/seido/06-02.html","kouki":[66340,11.7,1339,0.25],"kaigo":6295},"佐賀県":{"city":"佐賀市","fy":"R8","kokuho":{"iryo":[9.2,30500,32500,670000],"shien":[2.7,10000,8800,260000],"kaigo":[2.1,10700,5500,170000],"kodomo":[0.2,1000,600,30000]},"src":"https://www.city.saga.lg.jp/kenko-fukushi/hoken-nenkin/1/4/7570.html","kouki":[68700,11.79,1400,0.24],"kaigo":5983},"長崎県":{"city":"長崎市","fy":"R8","kokuho":{"iryo":[9.3,27700,19800,670000],"shien":[3.3,9700,6900,260000],"kaigo":[2.7,9500,5400,170000],"kodomo":[0.32,1180,707,30000]},"src":"https://www.city.nagasaki.lg.jp/page/2538.html","kouki":[56200,9.59,1300,0.25],"kaigo":6222},"熊本県":{"city":"熊本市","fy":"R8","kokuho":{"iryo":[6.34,28400,18100,670000],"shien":[2.98,13300,8500,260000],"kaigo":[2.94,20300,0,170000],"kodomo":[0.25,1700,0,30000]},"src":"https://www.city.kumamoto.jp/kiji003426/index.html","kouki":[63000,11.06,1400,0.25],"kaigo":6190},"大分県":{"city":"大分市","fy":"R8","kokuho":{"iryo":[8.68,30600,25400,670000],"shien":[2.68,9700,7500,260000],"kaigo":[2.48,10100,6000,170000],"kodomo":[0.31,1100,700,30000]},"src":"https://www.city.oita.oita.jp/o052/kurashi/kokumin/1193625759256.html","kouki":[64200,11.25,1400,0.24],"kaigo":6235},"宮崎県":{"city":"宮崎市","fy":"R8","kokuho":{"iryo":[8.7,27000,19800,670000],"shien":[3.0,9100,6600,260000],"kaigo":[2.2,9100,5000,170000],"kodomo":[0.31,1340,800,30000]},"src":"https://www.city.miyazaki.miyazaki.jp/health/national_health_insurance/insurance/7564.html","kouki":[56300,10.08,1356,0.25],"kaigo":6038},"鹿児島県":{"city":"鹿児島市","fy":"R8","kokuho":{"iryo":[8.26,34600,23000,670000],"shien":[2.94,12200,8100,260000],"kaigo":[2.47,12000,6100,170000],"kodomo":[0.29,1290,800,30000]},"src":"https://www.city.kagoshima.lg.jp/shimin/shiminbunka/kokuho/kurashi/hoken/hoken/kokuho/ze.html","kouki":[69800,11.72,1400,0.25],"kaigo":6210},"沖縄県":{"city":"那覇市","fy":"R8","kokuho":{"iryo":[9.7,18200,25400,670000],"shien":[1.59,3300,5300,260000],"kaigo":[1.56,7700,4600,170000],"kodomo":[0.28,1372,819,30000]},"src":"https://www.city.naha.okinawa.jp/kurasitetuduki/kcn/kokuho/kokuho/kokuho2-1_zeigaku.html","kouki":[61000,10.81,1290,0.26],"kaigo":6955}};
+const SI_PARTS = [["iryo","医療分"],["shien","後期高齢者支援金分"],["kaigo","介護分（40〜64歳）"],["kodomo","子ども・子育て支援金分"]];
+function initPref(){
+  $("pref").innerHTML = `<option value="">計算しない（税金だけで比べる）</option>` + Object.keys(PREF).map(n => `<option value="${n}">${n}</option>`).join("");
+  const numIn = (id, ph) => `<input type="text" id="${id}" inputmode="decimal" placeholder="${ph}" style="min-width:0;" oninput="refreshSi()">`;
+  $("siRateRows").innerHTML = SI_PARTS.map(([k, label]) => `
+    <div class="row">
+      <div class="field narrow"><label>国保 ${label}：所得割率（％）</label>${numIn(`si_${k}_rate`, "例：7.51")}</div>
+      <div class="field narrow"><label>均等割（年額・円）</label>${numIn(`si_${k}_cap`, "1人あたり")}</div>
+      <div class="field narrow"><label>平等割（年額・円）</label>${numIn(`si_${k}_house`, "1世帯あたり・無ければ0")}</div>
+      <div class="field narrow"><label>限度額（年額・円）</label>${numIn(`si_${k}_limit`, "")}</div>
+    </div>`).join("") + `
+    <div class="row">
+      <div class="field narrow"><label>後期高齢：均等割（年額・円）</label>${numIn("si_kouki_cap", "")}</div>
+      <div class="field narrow"><label>後期高齢：所得割率（％）</label>${numIn("si_kouki_rate", "")}</div>
+      <div class="field narrow"><label>後期・子ども分：均等割（円）</label>${numIn("si_kouki_kcap", "")}</div>
+      <div class="field narrow"><label>後期・子ども分：所得割率（％）</label>${numIn("si_kouki_krate", "")}</div>
+    </div>
+    <div class="row">
+      <div class="field narrow wide"><label>介護保険の基準額（月額・円）</label>${numIn("si_kaigo_base", "65歳以上の基準額")}</div>
+    </div>`;
+}
+const fnum = id => { const v = $(id).value.replace(/[^\d.]/g, ""); return v === "" ? null : Number(v); };
+function onPref(){
+  const d = PREF[$("pref").value];
+  if (d){
+    for (const [k] of SI_PARTS){
+      const a = d.kokuho && d.kokuho[k];
+      ["rate","cap","house","limit"].forEach((f, j) => { $(`si_${k}_${f}`).value = a && a[j] != null ? a[j] : ""; });
+    }
+    $("si_kouki_cap").value = d.kouki[0]; $("si_kouki_rate").value = d.kouki[1];
+    $("si_kouki_kcap").value = d.kouki[2]; $("si_kouki_krate").value = d.kouki[3];
+    $("si_kaigo_base").value = d.kaigo;
+  }
+  refreshSi();
+}
+// 入力欄から社会保険料の設定を読む（「計算しない」なら null）
+function readSi(){
+  const name = $("pref").value;
+  if (!name) return null;
+  const kokuho = {};
+  for (const [k] of SI_PARTS){
+    const rate = fnum(`si_${k}_rate`), cap = fnum(`si_${k}_cap`), house = fnum(`si_${k}_house`), limit = fnum(`si_${k}_limit`);
+    kokuho[k] = (rate === null && cap === null) ? null : [rate || 0, cap || 0, house || 0, limit === null ? Infinity : limit];
+  }
+  return { name, kokuho,
+    kouki: [fnum("si_kouki_cap") || 0, fnum("si_kouki_rate") || 0, fnum("si_kouki_kcap") || 0, fnum("si_kouki_krate") || 0],
+    kaigoBase: fnum("si_kaigo_base") || 0 };
+}
+function refreshSi(){
+  const name = $("pref").value, d = PREF[name], box = $("siSummary");
+  box.classList.toggle("hide", !name);
+  $("siRates").classList.toggle("hide", !name || mode !== "detail");
+  if (!name) return;
+  const si = readSi();
+  const kk = si.kokuho.iryo;
+  const src = d.city ? `${d.city}の${d.fy === "R7" ? "令和7年度" : "令和8年度"}の料率` : "料率が未登録（詳細入力で入れてください）";
+  box.innerHTML = `${name}の料率で概算します`
+    + `<span class="sub">国民健康保険（74歳まで・働いていない年）：${src}${kk ? `　医療分 所得割${kk[0]}％・均等割${Number(kk[1]).toLocaleString("ja-JP")}円${kk[2] ? `・平等割${Number(kk[2]).toLocaleString("ja-JP")}円` : ""}` : ""}${d.src ? `　<a href="${d.src}" target="_blank" rel="noopener">出典（市の公式ページ）</a>` : ""}</span>`
+    + `<span class="sub">後期高齢者医療（75歳から）：均等割${Number(si.kouki[0]).toLocaleString("ja-JP")}円・所得割${si.kouki[1]}％（令和8・9年度）</span>`
+    + `<span class="sub">介護保険（65歳から）：基準額 月額${Number(si.kaigoBase).toLocaleString("ja-JP")}円（${name}内の平均・令和6〜8年度）</span>`
+    + (mode === "simple" ? `<span class="sub">料率を書き換えたいときは「詳細入力」に切り替えてください。</span>` : "");
+}
+
+/* ----- 退職金・DCの入力欄 ----- */
+function assetBlock(i){
+  const req = i===0 ? "" : ` <label class="toggle"><input type="checkbox" id="en${i}" onchange="toggleAsset(${i})"> この退職金を使う</label>`;
+  return `
+  <div class="card ${i===0?"":"disabled"}" id="card${i}">
+    <h2 style="display:flex; justify-content:space-between; align-items:center;">
+      <span>退職金・DC ${NUM[i]}</span>${req}
+    </h2>
+    <div class="body">
+      <div class="row">
+        <div class="field">
+          <label>種類</label>
+          <select id="type${i}" onchange="onType(${i})">
+            <option value="normal">DC以外（会社の退職金・企業年金など）</option>
+            <option value="dc">DC（企業型DC・iDeCo）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>受取開始時点の総額（税引前・円）</label>
+          <input type="text" id="total${i}" inputmode="numeric" placeholder="例：20,000,000" onblur="fmtNum(this); refreshAll()">
+        </div>
+      </div>
+      <div class="row simpleOnly">
+        <div class="field">
+          <label id="lblIn${i}">何歳で入社したか</label>
+          <input type="number" class="agebox" id="ageIn${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="例：22" oninput="refreshAll()">
+        </div>
+        <div class="field">
+          <label id="lblOut${i}">何歳で退職したか（する予定か）</label>
+          <input type="number" class="agebox" id="ageOut${i}" min="0" max="100" step="1" inputmode="numeric" placeholder="例：60" oninput="refreshAll()">
+        </div>
+      </div>
+      <div class="row detailOnly">
+        ${dateField(`start${i}`, `lblStart${i}`, "入社日（勤続開始日）", "昭和")}
+        ${dateField(`end${i}`,   `lblEnd${i}`,   "退職日（勤続終了日）", "令和")}
+      </div>
+      <div class="derived" id="derived${i}">在職年数：－</div>
+      <div class="detailOnly">
+        <label class="check"><input type="checkbox" id="officer${i}"> 役員等として受け取る退職金（勤続5年以下なら1/2課税なし）</label>
+        <label class="check"><input type="checkbox" id="disab${i}"> 障害者となったことが直接の原因の退職（控除＋100万円）</label>
+      </div>
+      <p class="note">一時金・年金への振り分けと受け取る年齢は、下の「受取プラン」で設定します。</p>
+    </div>
+  </div>`;
+}
+function toggleAsset(i){
+  const on = $(`en${i}`).checked;
+  $(`card${i}`).classList.toggle("disabled", !on);
+  refreshAll();
+}
+function assetOn(i){ return i === 0 || $(`en${i}`).checked; }
+function onType(i){
+  const isDC = $(`type${i}`).value === "dc";
+  $(`lblIn${i}`).textContent    = isDC ? "何歳でDCを始めたか" : "何歳で入社したか";
+  $(`lblOut${i}`).textContent   = isDC ? "何歳でDCの掛金を終えたか（終える予定か）" : "何歳で退職したか（する予定か）";
+  $(`lblStart${i}`).textContent = isDC ? "拠出開始日" : "入社日（勤続開始日）";
+  $(`lblEnd${i}`).textContent   = isDC ? "拠出終了日" : "退職日（勤続終了日）";
+  refreshAll();
+}
+
+/* ----- プランの入力欄 ----- */
+function planAssetBlock(p, i){
+  const k = `p${p}_${i}`;
+  return `
+  <div class="assetPlan" id="${k}_box">
+    <h3 id="${k}_title">退職金・DC ${NUM[i]}</h3>
+    <div class="row">
+      <div class="field narrow">
+        <label>受取開始年齢</label>
+        <input type="number" class="agebox" id="${k}_recv" min="0" max="100" step="1" inputmode="numeric" placeholder="例：60" oninput="refreshPlan(${p})">
+      </div>
+      <div class="field">
+        <label>一時金で受け取る額（円）</label>
+        <input type="text" id="${k}_lump" inputmode="numeric" placeholder="例：15,000,000" onblur="fmtNum(this); refreshPlan(${p})">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button type="button" onclick="setLump(${p},${i},'all')">全額を一時金</button>
+      <button type="button" onclick="setLump(${p},${i},'none')">全額を年金</button>
+      <button type="button" onclick="setLump(${p},${i},'fit')">税金がかからない枠まで一時金</button>
+    </div>
+    <div class="row" id="${k}_penRow">
+      <div class="field narrow">
+        <label>年金の開始年齢</label>
+        <input type="number" class="agebox" id="${k}_penStart" min="0" max="100" step="1" inputmode="numeric" placeholder="受取開始と同じ" oninput="refreshPlan(${p})">
+      </div>
+      <div class="field narrow">
+        <label>年金の受取年数</label>
+        <input type="number" class="agebox" id="${k}_penYears" min="1" max="50" step="1" inputmode="numeric" placeholder="例：10" oninput="refreshPlan(${p})">
+      </div>
+      <div class="field narrow">
+        <label>運用利回り（年％）</label>
+        <input type="number" class="agebox" id="${k}_rate" min="0" max="15" step="0.1" inputmode="decimal" value="0" oninput="refreshPlan(${p})">
+      </div>
+    </div>
+    <div class="derived" id="${k}_derived">－</div>
+  </div>`;
+}
+function planPanel(p){
+  const use = p === 0 ? "" : `
+    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px;">
+      <label class="toggle"><input type="checkbox" id="pen${p}" onchange="togglePlan(${p})"> このプランも比較する</label>
+      <button type="button" class="mini" onclick="copyPlan(${p})">プラン1の内容をコピー</button>
+    </div>`;
+  return `
+  <div id="panel${p}">
+    ${use}
+    <div id="pbody${p}">
+      ${[0,1,2].map(i => planAssetBlock(p,i)).join("")}
+      <div class="assetPlan">
+        <h3>公的年金</h3>
+        <div class="row">
+          <div class="field narrow">
+            <label>受け取り始める年齢</label>
+            <input type="number" class="agebox" id="p${p}_pub" min="60" max="75" step="1" inputmode="numeric" value="65" oninput="refreshPlan(${p})">
+          </div>
+        </div>
+        <div class="derived" id="p${p}_pubDerived">－</div>
+      </div>
+      <button type="button" class="opt" onclick="optimizePlan(${p})">手取りが最大になる一時金の額を自動で探す</button>
+      <div id="p${p}_opt"></div>
+    </div>
+  </div>`;
+}
+function planOn(p){ return p === 0 || $(`pen${p}`).checked; }
+function togglePlan(p){ $(`pbody${p}`).classList.toggle("hide", !planOn(p)); drawPlanTabs(); }
+function showPlan(p){
+  curPlan = p;
+  [0,1,2].forEach(q => $(`panel${q}`).classList.toggle("hide", q !== p));
+  drawPlanTabs();
+}
+function drawPlanTabs(){
+  $("planTabs").innerHTML = [0,1,2].map(p =>
+    `<button type="button" class="${p===curPlan?"active":""} ${planOn(p)?"":"off"}" onclick="showPlan(${p})">${PLAN[p]}${planOn(p)?"":"（未使用）"}</button>`).join("");
+}
+const PLAN_FIELDS = ["recv","lump","penStart","penYears","rate"];
+function copyPlan(p){
+  [0,1,2].forEach(i => PLAN_FIELDS.forEach(f => { $(`p${p}_${i}_${f}`).value = $(`p0_${i}_${f}`).value; }));
+  $(`p${p}_pub`).value = $("p0_pub").value;
+  $(`pen${p}`).checked = true;
+  togglePlan(p); refreshPlan(p);
+}
+
+/* ----- 入力の読み取り ----- */
+function synthBirth(nowAge){ return `${BASE_YEAR - nowAge}-07-01`; }
+// 共通部分（本人・収入・退職金の基本）。errors に不足を積む
+function readCommon(errors){
+  const c = { baseYear: BASE_YEAR };
+  if (mode === "simple"){
+    c.nowAge = ageVal("nowAge");
+    if (c.nowAge === null) errors.push("今年の年末時点の年齢を入力してください");
+  } else {
+    const b = $("birth").value;
+    if (!b) errors.push("生年月日を入力してください");
+    else c.nowAge = BASE_YEAR - Number(b.slice(0,4));
+  }
+  c.endAge = ageVal("endAge");
+  if (c.endAge === null) errors.push("何歳まで試算するかを入力してください");
+  c.pension65 = numVal("pension65");
+  c.salary = numVal("salary");
+  c.salaryUntil = ageVal("salaryUntil");
+  if (c.salary > 0 && c.salaryUntil === null) errors.push("給与収入：何歳の年まで働くかを入力してください");
+  if (mode === "detail"){
+    c.other = numVal("otherInc");
+    c.otherFrom = ageVal("otherFrom"); c.otherTo = ageVal("otherTo");
+    if (c.other > 0 && (c.otherFrom === null || c.otherTo === null)) errors.push("その他の所得：何歳から何歳までかを入力してください");
+    c.otherDeduction = numVal("otherDed");
+  } else { c.other = 0; c.otherFrom = 0; c.otherTo = 0; c.otherDeduction = 0; }
+  c.si = readSi();
+  c.assets = [];
+  for (let i=0;i<3;i++){
+    if (!assetOn(i)) continue;
+    const name = `退職金・DC ${NUM[i]}`;
+    const isDC = $(`type${i}`).value === "dc";
+    const a = { i, no:i+1, isDC, total:numVal(`total${i}`), isOfficer:false, isDisability:false };
+    if (!a.total) errors.push(`${name}：総額を入力してください`);
+    if (mode === "simple"){
+      const ai = ageVal(`ageIn${i}`), ao = ageVal(`ageOut${i}`);
+      if (ai === null || ao === null) errors.push(`${name}：${isDC?"DCを始めた年齢・終えた年齢":"入社年齢・退職年齢"}を入力してください`);
+      else if (ao <= ai) errors.push(`${name}：${isDC?"終えた年齢":"退職年齢"}は${isDC?"始めた年齢":"入社年齢"}より大きい数にしてください`);
+      else if (c.nowAge != null){
+        const b = d(synthBirth(c.nowAge));
+        a.start = fmtDate(addYears(b, ai));
+        a.end   = fmtDate(addDays(addYears(b, ao), -1));
+        a.endAge = ao;
+        a.periodText = `${ai}歳〜${ao}歳（${ao-ai}年）`;
+      }
+    } else {
+      a.start = $(`start${i}`).value; a.end = $(`end${i}`).value;
+      a.isOfficer = $(`officer${i}`).checked; a.isDisability = $(`disab${i}`).checked;
+      if (!a.start || !a.end) errors.push(`${name}：開始日・終了日を入力してください`);
+      else if (a.start >= a.end) errors.push(`${name}：終了日は開始日より後にしてください`);
+      else if (c.nowAge != null){
+        a.endAge = c.nowAge + (Number(a.end.slice(0,4)) - BASE_YEAR);   // 退職した年の年末年齢
+        a.periodText = `${a.start}〜${a.end}`;
+      }
+    }
+    c.assets.push(a);
+  }
+  return c;
+}
+// プランpの設定を共通部分に重ねる
+function readPlan(c, p, errors, needPension){
+  const plan = { ...c, pubStartAge: ageVal(`p${p}_pub`) };
+  if (c.pension65 > 0 && (plan.pubStartAge === null || plan.pubStartAge < 60 || plan.pubStartAge > 75))
+    errors.push(`${PLAN[p]}：公的年金を受け取り始める年齢は60〜75歳で入力してください`);
+  if (plan.pubStartAge === null) plan.pubStartAge = 65;
+  plan.assets = c.assets.map(a0 => {
+    const a = { ...a0 }, k = `p${p}_${a.i}`, name = `${PLAN[p]}・退職金・DC ${NUM[a.i]}`;
+    a.recvAge = ageVal(`${k}_recv`);
+    a.lump = Math.min(numVal(`${k}_lump`), a.total || 0);
+    a.penStartAge = ageVal(`${k}_penStart`);
+    a.penYears = ageVal(`${k}_penYears`);
+    a.penStartRaw = a.penStartAge; a.penYearsRaw = a.penYears;   // 割合別の比較で使う（未入力ならnull）
+    a.rate = Number($(`${k}_rate`).value) || 0;
+    if (a.recvAge === null) errors.push(`${name}：受取開始年齢を入力してください`);
+    else if (a.endAge != null && a.recvAge < a.endAge) errors.push(`${name}：受取開始年齢は${a.isDC?"掛金を終えた":"退職した"}年齢（${a.endAge}歳）以上にしてください`);
+    if (a.total && (a.lump < a.total || needPension)){
+      if (a.penStartAge === null) a.penStartAge = a.recvAge;
+      if (a.penYears === null || a.penYears < 1) errors.push(`${name}：年金の受取年数を入力してください`);
+      if (a.penStartAge !== null && a.recvAge !== null && a.penStartAge < a.recvAge) errors.push(`${name}：年金の開始年齢は受取開始年齢以上にしてください`);
+    } else { a.penStartAge = a.recvAge; a.penYears = 0; }
+    a.desc = `${a.periodText || ""}・${a.recvAge}歳で受取`;
+    return a;
+  });
+  return plan;
+}
+
+/* ----- 入力中のライブ表示 ----- */
+function refreshAll(){
+  for (let i=0;i<3;i++){
+    const box = $(`derived${i}`), isDC = $(`type${i}`).value === "dc", label = isDC ? "DC加入年数" : "在職年数";
+    let text = `${label}：－`;
+    if (mode === "simple"){
+      const ai = ageVal(`ageIn${i}`), ao = ageVal(`ageOut${i}`);
+      if (ai !== null && ao !== null && ao > ai) text = `${label}：${ao-ai}年<span class="sub">${ai}歳〜${ao}歳</span>`;
+    } else {
+      const s = $(`start${i}`).value, e = $(`end${i}`).value;
+      if (s && e && s < e) text = `${label}：${yearsCeil(d(s), d(e))}年（1年未満切上げ）<span class="sub">${s}〜${e}</span>`;
+    }
+    box.innerHTML = text;
+  }
+  [0,1,2].forEach(refreshPlan);
+}
+function refreshPlan(p){
+  for (let i=0;i<3;i++){
+    const k = `p${p}_${i}`, on = assetOn(i);
+    $(`${k}_box`).classList.toggle("hide", !on);
+    if (!on) continue;
+    const isDC = $(`type${i}`).value === "dc";
+    $(`${k}_title`).textContent = `退職金・DC ${NUM[i]}（${isDC?"DC":"DC以外"}）`;
+    const total = numVal(`total${i}`);
+    const lump = Math.min(numVal(`${k}_lump`), total);
+    const rest = total - lump;
+    const box = $(`${k}_derived`);
+    if (!total){ box.innerHTML = "上の欄で総額を入力してください"; continue; }
+    let text = `一時金 ${YEN(lump)} ／ 年金に回す額 ${YEN(rest)}`;
+    if (rest <= 0) text += `<span class="sub">全額を一時金で受け取ります（年金の欄は、自動で探すとき・割合別の比較のときだけ使います）</span>`;
+    if (rest > 0){
+      const recv = ageVal(`${k}_recv`);
+      const ps = ageVal(`${k}_penStart`) === null ? recv : ageVal(`${k}_penStart`);
+      const ny = ageVal(`${k}_penYears`), rate = Number($(`${k}_rate`).value) || 0;
+      if (ps !== null && ny){
+        const gap = recv !== null ? Math.max(0, ps - recv) : 0;
+        const pmt = annuityPayment(Math.floor(rest * Math.pow(1+rate/100, gap)), ny, rate);
+        const gain = pmt*ny - rest;
+        text += `<span class="sub">年金は ${ps}歳〜${ps+ny-1}歳の${ny}年間、年額 約${YEN(pmt)}（受取総額 約${YEN(pmt*ny)}）</span>`
+              + (rate > 0 ? `<span class="sub" style="color:var(--ok); font-weight:bold;">運用で増える分 約${YEN(gain)}（年金に回す額 ${YEN(rest)} → 受取総額 約${YEN(pmt*ny)}・${Math.round(gain/rest*1000)/10}％増）</span>` : "");
+      } else text += `<span class="sub">年金の開始年齢・受取年数を入力すると年額を表示します</span>`;
+    }
+    box.innerHTML = text;
+  }
+  const p65 = numVal("pension65"), ps = ageVal(`p${p}_pub`);
+  const pb = $(`p${p}_pubDerived`);
+  if (!p65) pb.innerHTML = "公的年金の年額が未入力です（受け取らない前提で計算します）";
+  else if (ps === null || ps < 60 || ps > 75) pb.innerHTML = "60〜75歳で入力してください";
+  else {
+    const amt = publicPensionAt(p65, ps);
+    const pct = Math.round(amt / p65 * 1000) / 10;
+    pb.innerHTML = `年額 ${YEN(amt)}<span class="sub">${ps===65 ? "65歳から（増減なし）" : (ps<65 ? `繰上げ：65歳時の${pct}％` : `繰下げ：65歳時の${pct}％`)}</span>`;
+  }
+}
+function setLump(p, i, how){
+  const k = `p${p}_${i}`, total = numVal(`total${i}`);
+  if (!total){ alert("先に総額を入力してください"); return; }
+  if (how === "all") setNum(`${k}_lump`, total);
+  else if (how === "none") setNum(`${k}_lump`, 0);
+  else {
+    // 枠の計算には、期間と受取開始年齢が必要
+    const errors = [];
+    const c = readCommon(errors);
+    const need = c.assets.filter(a => a.start && a.end && ageVal(`p${p}_${a.i}_recv`) !== null);
+    const me = need.find(a => a.i === i);
+    if (c.nowAge == null || !me){ alert("年齢（または生年月日）、この退職金の期間、受取開始年齢を先に入力してください"); return; }
+    const assets = need.filter(a => a.total > 0).map(a => ({ ...a, recvAge: ageVal(`p${p}_${a.i}_recv`) }));
+    // この退職金より前（同年なら番号が前）のものは現在の一時金額で固定し、この退職金だけ枠に合わせる
+    const mine = assets.find(a => a.i === i);
+    const before = assets.filter(a => a.i !== i && (a.recvAge < mine.recvAge || (a.recvAge === mine.recvAge && a.no < mine.no)))
+                         .map(a => ({ ...a, fixedLump: Math.min(numVal(`p${p}_${a.i}_lump`), a.total) }));
+    const fit = fitToDeduction({ baseYear:BASE_YEAR, nowAge:c.nowAge, assets:[...before, mine] });
+    setNum(`${k}_lump`, fit.get(mine.no));
+  }
+  refreshPlan(p);
+}
+
+/* ----- 第2段階：最適点探し ----- */
+function optimizePlan(p){
+  const box = $(`p${p}_opt`), errors = [];
+  const c = readCommon(errors);
+  const plan = errors.length ? null : readPlan(c, p, errors, true);
+  if (!errors.length) for (const a of plan.assets) if (a.recvAge > c.endAge) errors.push(`退職金・DC ${NUM[a.i]}：受取開始年齢が試算の終了年齢より後です`);
+  if (errors.length){
+    box.innerHTML = `<div class="error" style="margin:8px 0 0;">自動で探すには、すべての退職金・DCについて「受取開始年齢」と「年金の受取年数」が必要です。<br>${[...new Set(errors)].join("<br>")}</div>`;
+    return;
+  }
+  const r = optimizeLumps(plan);
+  plan.assets.forEach((a, k) => setNum(`p${p}_${a.i}_lump`, r.lumps[k]));
+  refreshPlan(p);
+  const t = r.totals;
+  const list = plan.assets.map((a, k) => `<li>退職金・DC ${NUM[a.i]}：一時金 <b>${YEN(r.lumps[k])}</b>（総額の${Math.round(r.lumps[k]/a.total*1000)/10}％）／年金に回す額 ${YEN(a.total - r.lumps[k])}${r.lumps[k] === r.fit[k] ? "　※税金がかからない枠ちょうど" : ""}</li>`).join("");
+  const anyRate = plan.assets.some(a => a.rate > 0);
+  box.innerHTML = `<div class="optBox">
+    <b>手取りが最大になる組み合わせを上の欄に入れました</b>（${r.count.toLocaleString("ja-JP")}通りを試算）
+    <ul style="margin:6px 0; padding-left:18px;">${list}</ul>
+    このとき 税の合計 <b>${YEN(t.assetTax)}</b>${t.siOn ? `／増える社会保険料 <b>${YEN(t.siAdd)}</b>` : ""}／手取り合計 <b>${YEN(t.assetNet)}</b>${t.gain > 0 ? `／年金の運用で増える分 <b>${YEN(t.gain)}</b>` : ""}<br>
+    <span class="note">参考：全額を一時金にした場合 税${t.siOn ? "・社会保険料" : ""}${YEN(r.allLump.assetBurden)}・手取り${YEN(r.allLump.assetNet)}／全額を年金にした場合 税${t.siOn ? "・社会保険料" : ""}${YEN(r.allPension.assetBurden)}・手取り${YEN(r.allPension.assetNet)}。この組み合わせで年金受取により増える税は${YEN(t.addTaxPen)}です。
+    受取開始年齢・年金の開始年齢・受取年数・利回り・公的年金の開始年齢は今の設定のまま、一時金の額だけを変えて探しています。${anyRate ? "運用利回りを入れているため、年金に回すほど運用益の分だけ受取総額が増えます（税だけの比較ではありません）。" : ""}${t.siOn ? "手取りは、増える社会保険料も引いた後の額です。" : "社会保険料への影響は含みません（都道府県を選ぶと含めます）。"}</span>
+  </div>`;
+}
+
+/* ----- モード切り替え ----- */
+function setMode(m){
+  if (!["simple","detail"].includes(m)) m = "simple";
+  mode = m;
+  document.querySelectorAll(".simpleOnly").forEach(e => e.classList.toggle("hide", m !== "simple"));
+  document.querySelectorAll(".detailOnly").forEach(e => e.classList.toggle("hide", m !== "detail"));
+  $("tabSimple").classList.toggle("active", m === "simple");
+  $("tabDetail").classList.toggle("active", m === "detail");
+  $("output").innerHTML = "";
+  refreshSi();
+  refreshAll();
+  try { localStorage.setItem("uketori-mode", m); } catch(e){}
+}
+
+/* ----- 計算と表示 ----- */
+function run(){
+  const out = $("output");
+  const errors = [];
+  const c = readCommon(errors);
+  const plans = [];
+  if (!errors.length){
+    for (let p=0;p<3;p++){ if (planOn(p)) plans.push({ p, input: readPlan(c, p, errors) }); }
+  }
+  if (!errors.length){
+    for (const pl of plans) for (const a of pl.input.assets){
+      if (a.recvAge > c.endAge) errors.push(`${PLAN[pl.p]}・退職金・DC ${NUM[a.i]}：受取開始年齢が試算の終了年齢（${c.endAge}歳）より後です`);
+    }
+  }
+  if (errors.length){
+    out.innerHTML = `<div class="error">${[...new Set(errors)].join("<br>")}</div>`;
+    out.scrollIntoView({behavior:"smooth"});
+    return;
+  }
+  for (const pl of plans){
+    pl.res = simulatePlan(pl.input);
+    // 割合別の比較：年金の受取年数が入っている退職金だけ
+    const sw = { ...pl.input, assets: pl.input.assets.map(a => ({ ...a,
+      penStartAge: a.penStartRaw === null ? a.recvAge : a.penStartRaw, penYears: a.penYearsRaw || 0 })) };
+    const ready = sw.assets.every(a => a.penYears >= 1 && a.penStartAge >= a.recvAge);
+    pl.sweeps = sw.assets.map((a, k) => ready ? sweepAsset(sw, k) : null);
+  }
+  plans[0].first = true;
+  out.innerHTML = renderCompare(plans) + plans.map(renderPlan).join("");
+  out.scrollIntoView({behavior:"smooth"});
+}
+function renderCompare(plans){
+  const best = Math.max(...plans.map(pl => pl.res.totals.assetNet));
+  const multi = plans.length > 1;
+  const siOn = plans[0].res.totals.siOn;
+  const row = (label, f, cls, mark) => `<tr class="${cls||""}"><td class="l">${label}</td>${plans.map(pl => {
+    const v = f(pl.res.totals);
+    return `<td class="${mark && multi && v === best ? "best" : ""}">${YEN(v)}${mark && multi && v === best ? " ◎" : ""}</td>`;
+  }).join("")}</tr>`;
+  const warn = plans.filter(pl => pl.res.totals.cutoff).map(pl => `<div class="warn">⚠ ${PLAN[pl.p]}：年金の受取が試算の終了年齢より後まで続きます。終了年齢より後の分は合計に入っていません（終了年齢を延ばすと全期間を比べられます）。</div>`).join("");
+  return `<div class="total-box"><h2>■ 退職金・DCの受け取り方の比較</h2>
+    <div class="scroll"><table class="cmp">
+      <tr><th class="l">項目</th>${plans.map(pl => `<th>${PLAN[pl.p]}</th>`).join("")}</tr>
+      ${row("受取総額（税引前）", t => t.assetGross)}
+      ${row("　うち一時金", t => t.lump, "sub")}
+      ${row("　うち年金（運用益を含む）", t => t.corp, "sub")}
+      ${plans.some(pl => pl.res.totals.gain > 0) ? row("　　年金の運用で増える分", t => t.gain, "sub") : ""}
+      ${row("一時金にかかる税", t => t.lumpTax)}
+      ${row("年金受取で増える税（所得税・住民税）", t => t.addTaxPen)}
+      ${plans.some(pl => pl.res.totals.addTaxLump !== 0) ? row("一時金の年に基礎控除などが減って増える税", t => t.addTaxLump) : ""}
+      ${row("退職金・DCにかかる税の合計", t => t.assetTax, siOn ? "" : "key")}
+      ${siOn ? row("年金受取で増える社会保険料", t => t.siAdd) : ""}
+      ${siOn ? row("税と社会保険料の合計", t => t.assetBurden, "key") : ""}
+      ${row(siOn ? "退職金・DCの手取り合計（税・社会保険料を引いた後）" : "退職金・DCの手取り合計", t => t.assetNet, "key", true)}
+      ${row("（参考）試算期間の税の総額", t => t.allTax, "sub")}
+    </table></div>
+    <p class="note" style="margin:8px 0 0;">「退職金・DCにかかる税」は、退職金・DCが無かった場合との差額です。「年金受取で増える税」は、DC・企業年金を年金で受け取ることで、公的年金や給与と合算されて増える所得税・住民税の合計です。一時金を受け取った年は合計所得金額が増えて基礎控除などが減ることがあり、その分は別の行に分けています。（参考）の総額は公的年金・給与などにかかる税も含みます。${multi ? "◎は手取り合計が最も多いプランです。" : ""}${siOn ? `「年金受取で増える社会保険料」は、国民健康保険料・後期高齢者医療保険料・介護保険料が、DC・企業年金の年金が無い場合に比べて増える分です（${esc(plans[0].input.si.name)}の料率による概算）。` : "社会保険料への影響は含みません（「社会保険料」の欄で都道府県を選ぶと含めます）。"}</p>
+  </div>${warn}`;
+}
+function renderPlan(pl){
+  const r = pl.res, inp = pl.input, t = r.totals;
+  // 設定の要約
+  const setting = inp.assets.map(a => {
+    const rest = a.total - a.lump;
+    const parts = [];
+    if (a.lump > 0) parts.push(`${a.recvAge}歳で一時金 ${YEN(a.lump)}`);
+    if (rest > 0) parts.push(`${a.penStartAge}歳から${a.penYears}年間の年金 年額${YEN(a._pmt)}${a.rate ? `（利回り${a.rate}％・運用で増える分 ${YEN(a._gain)}）` : ""}`);
+    const penTax = rest > 0 ? `<br><b style="color:#b3261e;">この年金の受取で増える税：${YEN(a._penTax)}</b>（年金受取額 ${YEN(a._penPaid)} に対して ${a._penPaid ? Math.round(a._penTax/a._penPaid*1000)/10 : 0}％${a.penYears ? `・1年あたり約${YEN(Math.round(a._penTax/a.penYears))}` : ""}）` : "";
+    return `<li>退職金・DC ${NUM[a.i]}（${a.isDC?"DC":"DC以外"}・総額${YEN(a.total)}）：${parts.join(" ＋ ")}${penTax}</li>`;
+  }).join("") + (r.pubAmt ? `<li>公的年金：${inp.pubStartAge}歳から 年額${YEN(r.pubAmt)}</li>` : "");
+  // 一時金の内訳
+  let lumpHtml = "";
+  for (const w of r.lumpRes.warnings) lumpHtml += `<div class="warn">⚠ ${w}</div>`;
+  for (const ev of r.lumpRes.events){
+    const names = ev.payments.map(x => `退職金・DC ${NUM[x.no-1]}（${x.isDC?"DC":"DC以外"}・${YEN(x.income)}・${x.desc}）`).join("<br>");
+    lumpHtml += `<table class="result" style="margin-bottom:6px;">
+      <tr><th>${ev.year}年（${r.ageOf(ev.year)}歳）に受け取る一時金</th><td class="left"><span class="note">${names}</span></td></tr>
+      <tr><th>一時金の額</th><td>${YEN(ev.income)}</td></tr>
+      <tr><th>勤続年数（DC拠出年数）</th><td>${ev.serviceYears}年</td></tr>
+      <tr><th>退職所得控除額</th><td>${YEN(ev.deduction)}${ev.overlapYears>0?`<br><span class="note">（調整前 ${YEN(ev.baseDeduction)} − 重複${ev.overlapYears}年分 ${YEN(deductionEquivalent(ev.overlapYears))}）</span>`:""}</td></tr>
+      <tr><th>課税対象金額</th><td>${YEN(ev.taxable)}</td></tr>
+      <tr><th>税額（所得税＋住民税）</th><td class="amount-big">${YEN(ev.totalTax)}</td></tr>
+    </table>
+    ${ev.notes.length?`<div class="detail"><b>適用ルール・計算過程</b><ul>${ev.notes.map(n=>`<li>${n}</li>`).join("")}</ul></div>`:""}`;
+  }
+  if (!r.lumpRes.events.length) lumpHtml = `<p class="note">このプランに一時金はありません。</p>`;
+  // 年ごとの表
+  const n = v => v ? v.toLocaleString("ja-JP") : "－";
+  const body = r.rows.map(x => `<tr>
+    <td class="c">${x.age}歳</td><td class="c">${x.year}</td>
+    <td>${n(x.pub)}</td><td>${n(x.corp)}</td><td>${n(x.salary + x.other)}</td><td>${n(x.lump)}</td>
+    <td class="tax">${n(x.lumpTax)}</td><td class="tax">${n(x.incomeTax)}</td><td class="tax">${n(x.residentTax)}</td>
+    <td class="tax" style="background:#fff5f4; font-weight:bold;">${n(x.addTaxPen)}</td>
+    ${t.siOn ? `<td class="tax">${n(x.si)}</td><td class="tax" style="background:#fff5f4; font-weight:bold;">${n(x.siAdd)}</td>` : ""}
+    <td>${n(x.net)}</td></tr>`).join("");
+  const proc = r.rows.filter(x => x.pub + x.corp + x.salary + x.other + x.lump > 0).map(x => {
+    const it = x.tx.it;
+    return `<tr><td class="c">${x.age}歳</td><td class="c">${x.year}</td>
+      <td>${n(x.pub + x.corp)}</td><td>${n(it.penDed)}</td><td>${n(it.penInc)}</td>
+      <td>${n(x.tx.salInc - it.adj)}</td><td>${n(it.total)}</td><td>${n(x.tx.basicIT)}</td>
+      <td>${n(x.tx.taxableIT)}</td><td>${n(x.tx.taxableRT)}</td><td class="tax">${n(x.addTax)}</td></tr>`;
+  }).join("");
+  return `<div class="card">
+    <h2>${PLAN[pl.p]}</h2>
+    <div class="detail" style="margin:0 0 10px;"><ul>${setting}</ul></div>
+    <div class="total-grid" style="margin-bottom:12px;">
+      <div class="total-item"><div class="lbl">退職金・DCの受取総額（税引前）</div><div class="val">${YEN(t.assetGross)}</div></div>
+      <div class="total-item tax"><div class="lbl">${t.siOn ? "退職金・DCにかかる税と社会保険料の合計" : "退職金・DCにかかる税の合計"}</div><div class="val">${YEN(t.assetBurden)}</div>${t.siOn ? `<div class="lbl">税 ${YEN(t.assetTax)}／社会保険料 ${YEN(t.siAdd)}</div>` : ""}</div>
+      <div class="total-item net"><div class="lbl">退職金・DCの手取り合計</div><div class="val">${YEN(t.assetNet)}</div></div>
+    </div>
+    <details${pl.first ? " open" : ""}><summary>年ごとの収入と税金（${r.rows[0].age}歳〜${r.rows[r.rows.length-1].age}歳）</summary>
+      <div class="scroll"><table class="year">
+        <tr><th>年齢</th><th>西暦</th><th>公的年金</th><th>DC・企業年金</th><th>給与など</th><th>一時金</th>
+            <th>一時金の税</th><th>所得税</th><th>住民税</th><th>うち年金受取で<br>増える税</th>${t.siOn ? "<th>社会保険料</th><th>うち年金受取で<br>増える保険料</th>" : ""}<th>${t.siOn ? "税・保険料<br>差引後" : "税引後"}</th></tr>
+        ${body}
+        <tr class="sum"><td class="c" colspan="2">合計</td><td>${n(t.pub)}</td><td>${n(t.corp)}</td><td>${n(t.salary + t.other)}</td><td>${n(t.lump)}</td>
+            <td class="tax">${n(t.lumpTax)}</td><td class="tax">${n(t.incomeTax)}</td><td class="tax">${n(t.residentTax)}</td><td class="tax" style="background:#fff5f4;">${n(t.addTaxPen)}</td>${t.siOn ? `<td class="tax">${n(t.si)}</td><td class="tax" style="background:#fff5f4;">${n(t.siAdd)}</td>` : ""}<td>${n(t.net)}</td></tr>
+      </table></div>
+      <p class="note">単位：円。所得税・住民税は、公的年金・給与などを含むその年全体の税額です。「うち年金受取で増える税」は、そのうちDC・企業年金を年金で受け取ったことで増えた分（DC・企業年金が無い場合との差）です。${t.siOn ? "社会保険料は国民健康保険料（74歳までの働いていない年）・後期高齢者医療保険料（75歳から）・介護保険料（65歳から）の合計で、前年の所得で決まるため、年金を受け取った翌年の行に影響が出ます。働いている年の会社の健康保険料・厚生年金保険料は入っていません。" : ""}</p>
+    </details>
+    <details><summary>一時金の計算の内訳</summary>${lumpHtml}</details>
+    <details><summary>一時金の割合を変えた場合の比較（10％刻み）</summary>${renderSweeps(pl)}</details>
+    <details><summary>年金の税金の計算過程（所得税）</summary>
+      <div class="scroll"><table class="year">
+        <tr><th>年齢</th><th>西暦</th><th>年金収入の合計</th><th>公的年金等控除</th><th>年金の雑所得</th><th>給与所得</th>
+            <th>合計所得金額</th><th>基礎控除</th><th>課税所得（所得税）</th><th>課税所得（住民税）</th><th>退職金・DCで増えた税</th></tr>
+        ${proc}
+      </table></div>
+      <p class="note">合計所得金額には、その年の一時金の退職所得金額（1/2後）を含みます。</p>
+    </details>
+  </div>`;
+}
+
+function renderSweeps(pl){
+  const n = v => v ? v.toLocaleString("ja-JP") : "－";
+  if (pl.sweeps.some(x => !x)) return `<p class="note">この比較を出すには、すべての退職金・DCについて「年金の受取年数」を入力してください（全額一時金のプランでも、年金に回した場合の条件として使います）。</p>`;
+  return pl.input.assets.map((a, k) => {
+    const rows = pl.sweeps[k], best = Math.max(...rows.map(x => x.t.assetNet));
+    const cur = a.lump;
+    const tr = rows.map(x => `<tr class="${x.t.assetNet === best ? "best" : (x.lump === cur ? "cur" : "")}">
+      <td class="c">${x.pct}％</td><td>${n(x.lump)}</td><td>${n(a.total - x.lump)}</td>
+      <td class="tax">${n(x.t.lumpTax)}</td><td class="tax">${n(x.t.addTax)}</td><td class="tax">${n(x.t.assetTax)}</td>${x.t.siOn ? `<td class="tax">${n(x.t.siAdd)}</td>` : ""}
+      <td>${n(x.t.gain)}</td><td>${n(x.t.assetGross)}</td><td>${n(x.t.assetNet)}</td>
+      <td class="c">${x.t.assetNet === best ? "◎" : ""}${x.lump === cur ? " 現在" : ""}</td></tr>`).join("");
+    const onGrid = rows.some(x => x.lump === cur);
+    const t = pl.res.totals;
+    const curRow = onGrid ? "" : `<tr class="cur"><td class="c">${Math.round(cur/a.total*1000)/10}％</td><td>${n(cur)}</td><td>${n(a.total - cur)}</td>
+      <td class="tax">${n(t.lumpTax)}</td><td class="tax">${n(t.addTax)}</td><td class="tax">${n(t.assetTax)}</td>${t.siOn ? `<td class="tax">${n(t.siAdd)}</td>` : ""}
+      <td>${n(t.gain)}</td><td>${n(t.assetGross)}</td><td>${n(t.assetNet)}</td><td class="c">現在</td></tr>`;
+    return `<p style="margin:10px 0 4px; font-weight:bold; color:var(--blue-dark);">退職金・DC ${NUM[a.i]}（${a.isDC?"DC":"DC以外"}・総額${YEN(a.total)}）の一時金の割合を変えた場合</p>
+      <div class="scroll"><table class="year">
+        <tr><th>一時金の割合</th><th>一時金の額</th><th>年金に回す額</th><th>一時金の税</th><th>年金受取などで<br>増える税</th><th>税の合計</th>${pl.res.totals.siOn ? "<th>増える<br>社会保険料</th>" : ""}<th>運用で増える分</th><th>受取総額</th><th>手取り合計</th><th></th></tr>
+        ${tr}${curRow}
+      </table></div>`;
+  }).join("") + `<p class="note">単位：円。ほかの退職金・DCと、受取年齢・受取年数・利回りは今のプランの設定のまま、この退職金の一時金の額だけを変えています。税・手取りは退職金・DC全体の合計です。◎はこの表の中で手取りが最も多い行、色付きの「現在」は今の設定です。</p>`;
+}
+
+/* ----- 初期化 ----- */
+$("birthRow").innerHTML = dateField("birth", "lblBirth", "生年月日", "昭和", "birthfield");
+$("assetInputs").innerHTML = [0,1,2].map(assetBlock).join("");
+$("planPanels").innerHTML = [0,1,2].map(planPanel).join("");
+initPref();
+$("lblNowAge").textContent = `今年（${BASE_YEAR}年）末時点の年齢`;
+[1,2].forEach(p => $(`pbody${p}`).classList.add("hide"));
+showPlan(0);
+let savedMode = "simple";
+try { savedMode = localStorage.getItem("uketori-mode") || "simple"; } catch(e){}
+setMode(savedMode);
+</script>
+</body>
+</html>
